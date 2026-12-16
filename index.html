@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ファミ戦レンジャーズ</title>
+<meta name="description" content="ファミ戦レンジャーズ RIVALSのプライベートサーバーに直接つながるボタン">
+
+<!-- iPhone: ホーム画面に追加した時のアイコン・見た目 -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ファミ戦レンジャーズ">
+
+<!-- Android/Chrome: ホーム画面に追加した時のアイコン・見た目 -->
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="theme-color" content="#7ec8ef">
+
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #143a52;        /* overlay.htmlの--inkに寄せた濃い縁取り色 */
+    --orange: #ff6a3d; --orange-dk: #c94e26;
+    --red: #e8201f; --red-dk: #9c1313;
+  }
+  * { box-sizing: border-box; }
+  /* 2026-12-14: bodyにoverflow-x:hiddenを付けると縦もautoになり、ページの中にもう1つスクロール領域ができて
+     iPhoneでスクロールが途中で止まっていた。横はみ出し防止はhtml(=画面全体)とclipだけで行う */
+  html, body { margin: 0; padding: 0; max-width: 100%; }
+  html { overflow-x: hidden; overscroll-behavior-x: none; }
+  body { overflow-x: clip; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100dvh; text-align: center;
+    padding: calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    position: relative;
+    color: var(--ink);
+    background: radial-gradient(circle at 22% 10%, #b9e7ff 0%, #7ec8ef 45%, #4fa8da 100%);
+  }
+  /* RIVALSっぽい斜めの速度線+星を背景にうっすら(position:absoluteでページ全体(スクロール分も)に
+     伸ばす。fixedだと画面の高さぶんしか模様が付かず、ボタンが増えて画面より長くなった時に
+     下の方だけ模様無しの一段違う色に見えてしまっていた) */
+  body::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 14px, transparent 14px 54px);
+    opacity: .45; pointer-events: none; z-index: 0;
+  }
+  .bgstar {
+    position: absolute; color: rgba(255,255,255,.55); pointer-events: none; z-index: 0;
+    font-size: 2.4rem; filter: drop-shadow(0 2px 0 rgba(0,0,0,.05));
+  }
+  .bgstar.s1 { top: 6%; left: 8%; font-size: 2rem; }
+  .bgstar.s2 { top: 14%; right: 10%; font-size: 1.4rem; }
+  .bgstar.s3 { bottom: 10%; left: 12%; font-size: 1.6rem; }
+  .bgstar.s4 { bottom: 20%; right: 8%; font-size: 2.2rem; }
+  img.logo {
+    position: relative; z-index: 1;
+    width: min(78vw, 320px); height: auto; margin-bottom: 18px;
+    filter: drop-shadow(0 8px 10px rgba(10,40,60,.25));
+  }
+  p.msg {
+    position: relative; z-index: 1;
+    color: var(--ink); font-weight: bold; font-size: 1.08rem; line-height: 1.7; max-width: 26em; margin: 0 0 20px;
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  }
+  a.btn, button.btn {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; max-width: 20em;
+    padding: 15px 28px; border-radius: 999px; border: 4px solid var(--ink);
+    background: linear-gradient(180deg, #ff8a5c, var(--orange));
+    color: #fff; font-weight: bold; font-size: 1.08rem;
+    text-decoration: none; box-shadow: 0 6px 0 var(--ink); cursor: pointer;
+    font-family: inherit;
+  }
+  a.btn:active, button.btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+  a.btn .ic, button.btn .ic { font-size: 1.2rem; }
+  .rv-icon { flex: none; height: 30px; width: auto; display: block; }
+  /* 準備中のサーバー(押せない・くすんだ色違い。サイズはプライベートサーバー1と揃える) */
+  button.btn.soon {
+    background: linear-gradient(180deg, #c2cdd3, #96a3a9); color: #425058; cursor: default;
+  }
+  button.btn.soon:active { transform: none; box-shadow: 0 6px 0 var(--ink); }
+  button.btn.soon .rv-icon { opacity: .7; }
+  .soon-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+  .soon-text .soon-label { font-size: 1.08rem; }
+  .soon-text .soon-sub { font-size: .7rem; font-weight: normal; opacity: .85; }
+  #choices {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; gap: 14px; width: 100%; align-items: center;
+  }
+  /* 「次のライブ配信はこちら」専用バナー(通常のサーバーボタンとは別デザイン) */
+  a.ytbanner {
+    display: flex; align-items: center; gap: 14px; width: 100%; max-width: 18.5em; box-sizing: border-box;
+    padding: 12px 18px; border-radius: 18px; border: 4px solid var(--ink); text-align: left;
+    text-decoration: none; color: #fff;
+    background: linear-gradient(180deg, #ff5a4d, var(--red));
+    box-shadow: 0 6px 0 var(--ink);
+  }
+  a.ytbanner:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+  .yt-icon {
+    flex: none; width: 46px; height: 32px; border-radius: 9px; background: #fff;
+    border: 2px solid var(--ink);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .yt-icon::after {
+    content: ""; width: 0; height: 0; margin-left: 3px;
+    border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 13px solid #ff0000;
+  }
+  .yt-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .yt-text .tag { font-size: .72rem; opacity: .92; }
+  .yt-text .head { font-size: .96rem; font-weight: bold; line-height: 1.25; white-space: nowrap; }
+  .yt-text .sub { font-size: .76rem; opacity: .92; }
+  .spinner {
+    position: relative; z-index: 1;
+    width: 36px; height: 36px; margin: 0 0 16px;
+    border: 5px solid rgba(255,255,255,.6); border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* ベータ版の印(2026-12-14: 正式公開前) */
+  .beta { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
+          background: #ff5a5f; color: #fff; font-size: .68rem; font-weight: bold; vertical-align: middle; }
+  /* 限定ページバッジ(上) */
+  .badge {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff; color: var(--ink);
+    border: 3px solid var(--ink); border-radius: 999px;
+    box-shadow: 0 3px 0 var(--ink);
+    padding: 6px 16px; font-size: .78rem; font-weight: bold;
+    margin-bottom: 16px; white-space: nowrap;
+  }
+  /* 注意事項(下) */
+  .notice {
+    position: relative; z-index: 1;
+    margin-top: 26px; width: 100%; max-width: 22em; box-sizing: border-box;
+    background: rgba(255,255,255,.6); border: 2px solid rgba(20,58,82,.35);
+    border-radius: 16px; padding: 14px 18px; text-align: left;
+    font-size: .76rem; line-height: 1.65; color: var(--ink);
+  }
+  .notice b { display: block; margin-bottom: 6px; font-size: .84rem; white-space: nowrap; }
+  .notice ul { margin: 0; padding-left: 1.1em; }
+  /* ライブ配信の予定・コメント(2026-12-14追加) */
+  .panel {
+    position: relative; z-index: 1;
+    margin-top: 22px; width: 100%; max-width: 22em; box-sizing: border-box;
+    background: #fff; border: 4px solid var(--ink); border-radius: 18px;
+    box-shadow: 0 6px 0 var(--ink); padding: 12px 14px 14px; text-align: left; color: var(--ink);
+  }
+  .panel h2 { margin: 0 0 8px; font-size: 1rem; }
+  .sched { list-style: none; margin: 0; padding: 0; }
+  .sched li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 2px dashed rgba(20,58,82,.18); }
+  .sched li:first-child { border-top: none; }
+  .sched .when { flex: none; min-width: 5.6em; font-weight: bold; font-size: .82rem; line-height: 1.35; }
+  .sched .when small { display: block; font-weight: normal; font-size: .72rem; opacity: .8; }
+  .sched .what { font-size: .8rem; line-height: 1.45; }
+  .sched .what .theme { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+    background: #fff1c2; border: 2px solid #e2b93b; font-size: .7rem; font-weight: bold; }
+  .sched a { color: inherit; text-decoration: none; }
+  .sched .now { color: #fff; background: var(--red); border-radius: 6px; padding: 0 5px; font-size: .72rem; }
+  .sched .empty { font-size: .8rem; opacity: .8; }
+  /* 1対1チャレンジ(2026-12-14追加、中身はvs.json) */
+  .vsnext { background: #fff1c2; border: 2px solid #e2b93b; border-radius: 12px; padding: 8px 10px; font-size: .84rem; line-height: 1.5; }
+  .vsnext b { font-size: 1rem; }
+  .vsnext .vswhen { display: block; font-size: .76rem; opacity: .85; }
+  .vshow { font-size: .74rem; line-height: 1.55; margin: 8px 0 0; }
+  .vspast { font-size: .74rem; margin: 8px 0 0; padding-left: 1.1em; opacity: .9; }
+  .chatbox { width: 100%; height: 380px; margin-top: 10px; border: 2px solid rgba(20,58,82,.35); border-radius: 12px; background: #f9f9f9; }
+  .chatnote { font-size: .72rem; line-height: 1.55; margin: 8px 0 0; opacity: .9; }
+  .chatnote a { color: var(--red-dk); font-weight: bold; }
+  /* あいことば(2026-12-15〜、ロブロックスのリンクは locked.json に暗号化して入っている) */
+  .btn.locked { opacity: .55; filter: grayscale(.6); }
+  .lockbox { width: 100%; max-width: 360px; margin: 6px auto 4px; background: #fff; border: 4px solid var(--ink);
+    border-radius: 18px; box-shadow: 0 6px 0 var(--ink); padding: 12px 14px 14px; color: var(--ink); }
+  .lockbox h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  .lockbox input { width: 100%; box-sizing: border-box; font-size: 1.15rem; padding: 10px 12px; border-radius: 12px;
+    border: 3px solid var(--ink); margin: 4px 0 8px; text-align: center; }
+  .lockbox .lockerr { color: var(--red-dk); font-weight: bold; font-size: .82rem; min-height: 1.2em; margin: 0 0 6px; }
+  .lockbox p.hint { font-size: .74rem; line-height: 1.6; margin: 8px 0 0; text-align: left; }
+</style>
+</head>
+<body>
+  <span class="bgstar s1">★</span><span class="bgstar s2">★</span>
+  <span class="bgstar s3">★</span><span class="bgstar s4">★</span>
+  <div class="badge">🔒 キョンピーパパの友達 限定ページ <span class="beta">ベータ版</span></div>
+  <img class="logo" src="icons/logo_transparent.png" alt="ファミ戦レンジャーズ">
+  <div id="spinner" class="spinner"></div>
+  <p class="msg" id="msg">つなげています…</p>
+  <div id="choices" style="display:none"></div>
+  <div class="lockbox" id="lockbox" style="display:none">
+    <h2>🔑 あいことばを入れてね</h2>
+    <input id="lockInput" type="text" placeholder="れい：たぬき　りんご" autocomplete="off" autocapitalize="off">
+    <p class="lockerr" id="lockErr"></p>
+    <button class="btn" id="lockBtn" type="button" style="max-width:none;font-size:1.05rem;padding:12px 18px">🔓 ひらく</button>
+    <p class="hint">あいことばは、パパの友達だけのひみつの言葉です。<br>
+      まだ持っていない人は、ライブ配信のコメントで<b>「あいことば教えて」</b>とパパに言ってね。<br>
+      一度入れると、このスマホが覚えてくれるよ。</p>
+  </div>
+  <a class="btn" id="fallback" href="https://www.youtube.com/channel/UCroxqWJ1vsHJBZ-tH_2jC_Q/live" style="display:none">
+    <span class="ic">▶️</span>今の配信を見る
+  </a>
+
+  <div class="panel" id="schedPanel">
+    <h2>📅 ライブ配信の予定</h2>
+    <ul class="sched" id="sched"><li class="empty">読み込み中…</li></ul>
+  </div>
+
+  <div class="panel" id="vsPanel" style="display:none">
+    <h2>🤝 1対1チャレンジ</h2>
+    <div class="vsnext" id="vsNext"></div>
+    <p class="vshow" id="vsHow"></p>
+    <ul class="vspast" id="vsPast" style="display:none"></ul>
+  </div>
+
+  <div class="panel" id="chatPanel" style="display:none">
+    <h2>💬 みんなのコメント</h2>
+    <div id="chatTitle" style="font-size:.74rem;margin:-4px 0 8px;opacity:.85"></div>
+    <button class="btn" id="chatToggle" type="button" style="max-width:none;font-size:1rem;padding:12px 18px">💬 コメントを見る・書く</button>
+    <iframe class="chatbox" id="chatFrame" title="ライブチャット" style="display:none"></iframe>
+    <p class="chatnote">配信が始まる前から、ここでコメントできるよ！コメントを書くにはYouTubeへのログインが必要です。
+      書けない時は <a id="chatOpen" href="#">YouTubeで開く</a> からどうぞ。</p>
+  </div>
+
+  <div class="notice">
+    <b>⚠️ みんなで楽しく遊ぶためのお願い</b>
+    <ul>
+      <li>あいことばは、他の人に教えないでね</li>
+      <li>チートや不正なプレイをした人は、通報・ブロックされます</li>
+      <li>みんなが楽しく遊べるように、ルールを守って遊んでね</li>
+      <li>困ったことがあったら、コメントかDMでキョンピーパパに連絡してね</li>
+    </ul>
+  </div>
+
+<script>
+(function () {
+  var msgEl = document.getElementById("msg");
+  var spinnerEl = document.getElementById("spinner");
+  var fallbackEl = document.getElementById("fallback");
+  var choicesEl = document.getElementById("choices");
+
+  function showFallback(text) {
+    spinnerEl.style.display = "none";
+    msgEl.textContent = text;
+    fallbackEl.style.display = "inline-block";
+  }
+
+  function makeYtBanner(s) {
+    var a = document.createElement("a");
+    a.className = "ytbanner";
+    a.href = s.url;
+    var icon = document.createElement("div");
+    icon.className = "yt-icon";
+    var text = document.createElement("div");
+    text.className = "yt-text";
+    var head = document.createElement("div");
+    head.className = "head";
+    head.textContent = s.label || "次のライブ配信はこちら";
+    var sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = s.sub || "";
+    if (s.tag) {
+      var tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = s.tag;
+      text.appendChild(tag);
+    }
+    text.appendChild(head);
+    text.appendChild(sub);
+    a.appendChild(icon);
+    a.appendChild(text);
+    return a;
+  }
+
+  function makeSoon(s, i) {
+    var b = document.createElement("button");
+    b.className = "btn soon";
+    b.disabled = true;
+    var ic = document.createElement("img");
+    ic.className = "rv-icon";
+    ic.src = "icons/rivals_icon.png";
+    ic.alt = "";
+    var text = document.createElement("span");
+    text.className = "soon-text";
+    var lbl = document.createElement("span");
+    lbl.className = "soon-label";
+    lbl.textContent = s.label || ("サーバー" + (i + 1));
+    var sub = document.createElement("span");
+    sub.className = "soon-sub";
+    sub.textContent = s.note || "ただいま準備中";
+    text.appendChild(lbl);
+    text.appendChild(sub);
+    b.appendChild(ic);
+    b.appendChild(text);
+    return b;
+  }
+
+  function showChoices(items) {
+    spinnerEl.style.display = "none";
+    msgEl.textContent = "入りたいサーバーを選んでね";
+    items.forEach(function (s, i) {
+      if (s.kind === "live" && s.url) {
+        choicesEl.appendChild(makeYtBanner(s));
+        return;
+      }
+      if (s.kind === "soon") {
+        choicesEl.appendChild(makeSoon(s, i));
+        return;
+      }
+      if (!s.url && s.lock) {
+        var lb = makeSoon({ label: "🔒 " + (s.label || ("サーバー" + (i + 1))), note: "あいことばで開くよ" }, i);
+        lb.className = "btn locked";
+        if (s.icon) { lb.querySelector("img").src = s.icon; }
+        lb.disabled = false;
+        lb.addEventListener("click", function () { document.getElementById("lockInput").focus(); });
+        choicesEl.appendChild(lb);
+        return;
+      }
+      if (!s.url) {
+        return;
+      }
+      var b = document.createElement("button");
+      b.className = "btn";
+      var ic;
+      if (s.emoji) {  // ライバル以外のゲームは絵文字アイコン(server.jsonの"emoji")
+        ic = document.createElement("span");
+        ic.className = "ic";
+        ic.textContent = s.emoji;
+      } else {
+        ic = document.createElement("img");
+        ic.className = "rv-icon";
+        ic.src = s.icon || "icons/rivals_icon.png";  // server.jsonの"icon"でゲームごとの画像に
+        ic.alt = "";
+      }
+      var lbl = document.createElement("span");
+      lbl.textContent = s.label || ("サーバー" + (i + 1));
+      b.appendChild(ic);
+      if (s.note) {  // server.jsonの"note"があれば、ラベルの下に小さく(準備中ボタンと同じ見た目)
+        var text = document.createElement("span");
+        text.className = "soon-text";
+        lbl.className = "soon-label";
+        var sub = document.createElement("span");
+        sub.className = "soon-sub";
+        sub.textContent = s.note;
+        text.appendChild(lbl);
+        text.appendChild(sub);
+        b.appendChild(text);
+      } else {
+        b.appendChild(lbl);
+      }
+      b.addEventListener("click", function () { location.href = s.url; });
+      choicesEl.appendChild(b);
+    });
+    choicesEl.style.display = "flex";
+  }
+
+  // ---- あいことば: locked.json(暗号化したリンク)を、あいことばから作った鍵で開く ----
+  var CODE_KEY = "famisen_aikotoba";
+  function normCode(s) {
+    s = (s || "").normalize("NFKC").replace(/\s+/g, "");
+    return s.replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+  }
+  function unb64(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function unlock(locked, code) {
+    var sub = window.crypto && window.crypto.subtle;
+    if (!sub || !locked) return Promise.reject(new Error("nocrypto"));
+    return sub.importKey("raw", new TextEncoder().encode(normCode(code)), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return sub.deriveKey({ name: "PBKDF2", salt: unb64(locked.salt), iterations: locked.iter, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      })
+      .then(function (kek) {
+        var keys = locked.keys || [], i = 0;
+        function next() {  // 自分の鍵の箱が見つかるまで順に試す(違う箱は開かない)
+          if (i >= keys.length) return Promise.reject(new Error("wrong"));
+          var k = keys[i++];
+          return sub.decrypt({ name: "AES-GCM", iv: unb64(k.iv) }, kek, unb64(k.k)).catch(next);
+        }
+        return next();
+      })
+      .then(function (raw) { return sub.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); })
+      .then(function (key) { return sub.decrypt({ name: "AES-GCM", iv: unb64(locked.iv) }, key, unb64(locked.ct)); })
+      .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+
+  function render(data, urls) {
+    var raw = (data && Array.isArray(data.servers)) ? data.servers.map(function (s) {
+      var c = {}; for (var k in s) c[k] = s[k];
+      if (c.lock && urls && urls[c.lock]) c.url = urls[c.lock];
+      return c;
+    }) : [];
+    choicesEl.innerHTML = "";
+    var hasLocked = raw.some(function (s) { return s.lock && !s.url; });
+    document.getElementById("lockbox").style.display = hasLocked ? "block" : "none";
+    return raw;
+  }
+
+  Promise.all([
+    fetch("server.json", { cache: "no-store" }).then(function (r) { return r.json(); }),
+    fetch("locked.json", { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; })
+  ]).then(function (both) {
+      var data = both[0], locked = both[1];
+      var saved = "";
+      try { saved = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+      var lockInput = document.getElementById("lockInput"), lockErr = document.getElementById("lockErr");
+      function tryCode(code, fromSaved) {
+        lockErr.textContent = fromSaved ? "" : "たしかめています…";
+        return unlock(locked, code).then(function (urls) {
+          try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
+          lockErr.textContent = "";
+          showChoices(render(data, urls));
+          msgEl.textContent = "入りたいサーバーを選んでね";
+        }).catch(function (e) {
+          if (fromSaved) {
+            try { localStorage.removeItem(CODE_KEY); } catch (e2) {}
+            lockErr.textContent = "あいことばが変わったみたい。新しいあいことばを入れてね";
+          } else {
+            lockErr.textContent = (e && e.message === "nocrypto") ? "このブラウザでは開けません。SafariかChromeで開いてね"
+              : "あいことばがちがうみたい…もう一度入れてね";
+          }
+          showChoices(render(data, null));
+          msgEl.textContent = "あいことばを入れると、サーバーに入れるよ";
+        });
+      }
+      document.getElementById("lockBtn").addEventListener("click", function () {
+        if (normCode(lockInput.value)) tryCode(lockInput.value, false);
+      });
+      lockInput.addEventListener("keydown", function (ev) { if (ev.key === "Enter") document.getElementById("lockBtn").click(); });
+      if (saved && locked) { tryCode(saved, true); return; }
+      var raw = render(data, null);
+      if (raw.some(function (s) { return s.lock; })) {
+        showChoices(raw);
+        msgEl.textContent = "あいことばを入れると、サーバーに入れるよ";
+        return;
+      }
+      var real = raw.filter(function (s) { return s && s.url; });
+      if (real.length === 1 && raw.length === 1) {
+        msgEl.textContent = "もうすぐつながります…";
+        location.replace(real[0].url);
+      } else if (raw.length > 0) {
+        showChoices(raw);
+      } else {
+        showFallback((data && data.fallback_label) || "今は準備中です。もうしばらくお待ちください。");
+      }
+    })
+    .catch(function () {
+      showFallback("うまく読み込めませんでした。少し時間をおいてもう一度開いてみてください。");
+    });
+
+  // ---- ライブ配信の予定とコメント(schedule.json は配信枠を作るたびに自動更新) ----
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  function fmtWhen(iso) {
+    var d = new Date(iso);
+    var j = new Date(d.getTime() + 9 * 3600 * 1000);  // 日本時間で表示
+    var h = j.getUTCHours(), m = j.getUTCMinutes();
+    var ampm = h < 12 ? "朝" : (h < 17 ? "昼" : "夜");
+    var hh = h > 12 ? h - 12 : h;
+    return { day: (j.getUTCMonth() + 1) + "/" + j.getUTCDate() + "（" + WD[j.getUTCDay()] + "）",
+             time: ampm + hh + "時" + (m ? m + "分" : "") + "〜" };
+  }
+  function splitTitle(t) {
+    var theme = "";
+    var m = t.match(/トークテーマ[：:](.+)$/);
+    if (m) { theme = m[1].trim(); t = t.slice(0, m.index); }
+    t = t.replace(/【参加型[^】]*】/g, "").replace(/【ROBLOX[^】]*】/gi, "").replace(/【Roblox】/g, "").trim();
+    return { main: t, theme: theme };
+  }
+  // 1対1チャレンジ: vs.jsonを書きかえるだけで更新できる
+  fetch("vs.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (v) {
+      if (!v || !v.next) return;
+      var n = document.getElementById("vsNext");
+      n.textContent = "";
+      var head = document.createElement("span"); head.textContent = "次の対戦相手：";
+      var who = document.createElement("b"); who.textContent = v.next.name;
+      var when = document.createElement("span"); when.className = "vswhen"; when.textContent = "📅 " + (v.next.when || "日にちを調整中");
+      n.appendChild(head); n.appendChild(who); n.appendChild(when);
+      document.getElementById("vsHow").textContent = v.how || "";
+      var past = (v.past || []);
+      if (past.length) {
+        var ul = document.getElementById("vsPast");
+        past.forEach(function (p) { var li = document.createElement("li"); li.textContent = p; ul.appendChild(li); });
+        ul.style.display = "block";
+      }
+      document.getElementById("vsPanel").style.display = "block";
+    })
+    .catch(function () {});
+  fetch("schedule.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var list = ((data && data.streams) || []).filter(function (s) {
+        return s.status === "live" || new Date(s.start).getTime() > Date.now() - 3 * 3600 * 1000;  // 終わった枠は出さない
+      });
+      var ul = document.getElementById("sched");
+      ul.innerHTML = "";
+      if (!list.length) { ul.innerHTML = '<li class="empty">次の予定はまだ決まっていません。決まったらここに出るよ！</li>'; return; }
+      list.slice(0, 7).forEach(function (s) {
+        var w = fmtWhen(s.start), tt = splitTitle(s.title || "");
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = "https://www.youtube.com/watch?v=" + s.id;
+        a.style.display = "contents";
+        var when = document.createElement("div"); when.className = "when";
+        when.textContent = w.day;
+        var sm = document.createElement("small");
+        if (s.status === "live") { sm.innerHTML = '<span class="now">🔴配信中</span>'; } else { sm.textContent = w.time; }
+        when.appendChild(sm);
+        var what = document.createElement("div"); what.className = "what";
+        what.textContent = tt.main;
+        if (tt.theme) { var th = document.createElement("div"); th.className = "theme"; th.textContent = "トークテーマ：" + tt.theme; what.appendChild(th); }
+        a.appendChild(when); a.appendChild(what); li.appendChild(a); ul.appendChild(li);
+      });
+      // コメント欄 = 配信中の枠、無ければいちばん近い予定の枠のチャット
+      var cur = list[0];
+      var url = "https://www.youtube.com/watch?v=" + cur.id;
+      var chatSrc = "https://www.youtube.com/live_chat?v=" + cur.id + "&embed_domain=" + location.hostname;
+      var fr = document.getElementById("chatFrame"), tg = document.getElementById("chatToggle");
+      tg.addEventListener("click", function () {
+        if (fr.style.display === "none") {
+          if (!fr.src) { fr.src = chatSrc; }
+          fr.style.display = "block"; tg.textContent = "▲ コメントをとじる";
+        } else {
+          fr.style.display = "none"; tg.textContent = "💬 コメントを見る・書く";
+        }
+      });
+      document.getElementById("chatOpen").href = url;
+      var w0 = fmtWhen(cur.start);
+      document.getElementById("chatTitle").textContent = (cur.status === "live" ? "🔴いま配信中：" : "次の配信 " + w0.day + w0.time + "：") + splitTitle(cur.title).main;
+      document.getElementById("chatPanel").style.display = "block";
+      // 「次のライブ配信はこちら」バナーも、その枠に直接つなぐ
+      Array.prototype.forEach.call(document.querySelectorAll("a.ytbanner"), function (b) { b.href = url; });
+      setTimeout(function () {
+        Array.prototype.forEach.call(document.querySelectorAll("a.ytbanner"), function (b) { b.href = url; });
+      }, 1500);
+    })
+    .catch(function () {
+      document.getElementById("sched").innerHTML = '<li class="empty">予定を読み込めませんでした。</li>';
+    });
+})();
+</script>
+</body>
+</html>
