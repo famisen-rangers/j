@@ -143,6 +143,12 @@
   }
   .notice b { display: block; margin-bottom: 6px; font-size: .84rem; white-space: nowrap; }
   .notice ul { margin: 0; padding-left: 1.1em; }
+  /* アプリの版と「最新にする」ボタン(2026-12-17)。消して入れ直さなくても最新になり、あいことばも消えない */
+  .appver { position: relative; z-index: 1; margin: 10px 0 24px; font-size: .7rem; color: var(--ink); opacity: .8; text-align: center; }
+  .appver button, .newver button { font: inherit; font-weight: bold; color: var(--ink); background: #fff; border: 2px solid var(--ink);
+    border-radius: 999px; padding: 4px 12px; margin-left: 6px; cursor: pointer; }
+  .newver { position: sticky; top: 0; z-index: 5; width: 100%; box-sizing: border-box; padding: 8px 12px; text-align: center;
+    background: #ffe14d; color: var(--ink); font-weight: bold; font-size: .82rem; border-bottom: 3px solid var(--ink); display: none; }
   /* 13歳以上の人へのDiscord案内(2026-12-17、いちばん下に小さく) */
   .discord13 { position: relative; z-index: 1; margin-top: 14px; width: 100%; max-width: 22em; box-sizing: border-box;
     padding: 10px 18px; text-align: left; font-size: .72rem; line-height: 1.6; color: var(--ink); opacity: .85; }
@@ -190,6 +196,7 @@
 <body>
   <span class="bgstar s1">★</span><span class="bgstar s2">★</span>
   <span class="bgstar s3">★</span><span class="bgstar s4">★</span>
+  <div class="newver" id="newVer">✨ アプリが新しくなりました <button type="button" class="upd">🔄 最新にする</button></div>
   <div class="badge">🔒 キョンピーパパの友達 限定ページ <span class="beta">ベータ版</span></div>
   <img class="logo" src="icons/logo_transparent.png" alt="ファミ戦レンジャーズ">
   <div id="spinner" class="spinner"></div>
@@ -244,6 +251,9 @@
     <a href="https://discord.gg/FNB8waCXAK" target="_blank" rel="noopener">ファミ戦のDiscord</a>があります。イベントのお知らせや、いっしょに遊ぶ時の連絡に使っています。<br>
     ※Discordは13さい未満の人は使えません（Discordのきまりです）
   </div>
+
+  <p class="appver">アプリの版：<span id="appVer"></span><button type="button" class="upd">🔄 最新にする</button><br>
+    消して入れ直さなくても、このボタンで最新になります（あいことばはそのまま）</p>
 
 <script>
 (function () {
@@ -550,6 +560,18 @@
     .catch(function () {
       document.getElementById("sched").innerHTML = '<li class="empty">予定を読み込めませんでした。</li>';
     });
+})();
+
+// アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
+(function () {
+  var APP_V = "2026-12-17";
+  document.getElementById("appVer").textContent = APP_V;
+  function update() { location.replace(location.pathname + "?r=" + Date.now()); }
+  Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
+  fetch("version.json?r=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (v) { if (v && v.v && v.v > APP_V) document.getElementById("newVer").style.display = "block"; })
+    .catch(function () {});
 })();
 </script>
 </body>
