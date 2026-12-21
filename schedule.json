@@ -1,17 +1,35 @@
 {
  "_comment": "update_j_schedule.py(メインリポジトリの_shorts_pipeline)が自動で書き換えます。手で編集しないでね",
- "updated": "2026-12-20T21:23:18+09:00",
+ "updated": "2026-12-21T12:47:29+09:00",
  "streams": [
-  {
-   "id": "zI5SuBCX9KA",
-   "title": "ゲームをしながらひそひそ雑談しようか…いろんなゲームを開拓！ゆるっと配信【ROBLOX】",
-   "start": "2026-12-20T12:31:00Z",
-   "status": "upcoming"
-  },
   {
    "id": "a9gZYf47ARo",
    "title": "【参加型】ネットの友達も本当の友達？みんなの話を聞かせて！親子でライバル【ROBLOX RIVALS】トークテーマ：オンラインの友達",
    "start": "2026-12-21T12:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "GvmKAL7K0xI",
+   "title": "【参加型】負けて悔しい時どうしてる？親子でライバル【ROBLOX RIVALS】トークテーマ：負けた時の気持ちの切りかえ",
+   "start": "2026-12-22T12:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "933I_1oyYtI",
+   "title": "【参加型】ゲームの約束ある？おうちのルールを聞かせて！親子でライバル【ROBLOX RIVALS】トークテーマ：ゲームの約束",
+   "start": "2026-12-23T12:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "5dTTJnCqjsU",
+   "title": "【参加型】大きくなったら何になりたい？みんなの夢を聞かせて！親子でライバル【ROBLOX RIVALS】トークテーマ：将来の夢",
+   "start": "2026-12-24T12:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "LDJ5NIDNqyg",
+   "title": "【参加型】うまくなるコツ教えて！初心者さんも大歓迎親子でライバル【ROBLOX RIVALS】トークテーマ：上達のコツ",
+   "start": "2026-12-25T12:00:00Z",
    "status": "upcoming"
   }
  ]
