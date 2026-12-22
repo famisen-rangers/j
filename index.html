@@ -197,6 +197,9 @@
     padding: 10px 14px; text-align: center; font-weight: bold; font-size: 1.08rem; line-height: 1.4; display: none;
     animation: papain 1.6s ease-in-out infinite; }
   .papain small { display: block; font-size: .78rem; font-weight: normal; }
+  button.btn.here { outline: 5px solid #22c55e; outline-offset: 3px; }
+  button.btn.here::after { content: "🟢 パパはここ！"; position: absolute; top: -14px; right: -6px; background: #22c55e; color: #fff;
+    border: 3px solid var(--ink); border-radius: 999px; padding: 1px 10px; font-size: .74rem; font-weight: bold; }
   @keyframes papain { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 </style>
 </head>
@@ -379,6 +382,7 @@
       } else {
         b.appendChild(lbl);
       }
+      if (s.lock) { b.setAttribute("data-lock", s.lock); b.setAttribute("data-label", s.label || ""); }
       b.addEventListener("click", function () { location.href = s.url; });
       choicesEl.appendChild(b);
     });
@@ -386,9 +390,24 @@
   }
 
   // ---- 🟢 パパ いるよ: status.json(ファミ戦の配信開始/終了でOBSから自動更新)。6時間たったliveは無視 ----
+  // status.json: {live, since, lock(どのサーバーか。アプリに無いゲームはnull), game(ゲーム名)}
   function showPapaIn(st) {
     var on = !!(st && st.live && window.__famisenUnlocked && (Date.now() - Date.parse(st.since)) < 6 * 3600 * 1000);
-    document.getElementById("papaIn").style.display = on ? "block" : "none";
+    var box = document.getElementById("papaIn");
+    var btns = document.querySelectorAll("#choices [data-lock]"), here = null;
+    for (var i = 0; i < btns.length; i++) {
+      var hit = on && st.lock && btns[i].getAttribute("data-lock") === st.lock;
+      btns[i].classList.toggle("here", !!hit);
+      if (hit) here = btns[i];
+    }
+    if (!on) { box.style.display = "none"; return; }
+    if (here) {
+      box.innerHTML = "🟢 いま パパは「" + here.getAttribute("data-label") + "」に いるよ！<small>ライブ配信ちゅう。🟢のボタンから はいってね</small>";
+    } else {
+      box.innerHTML = "🔴 いま パパは ライブ配信ちゅう！<small>" + (st.game ? "「" + st.game + "」を" : "アプリの サーバーとは べつの ゲームを") +
+        " やってるよ。ライブを 見てね</small>";
+    }
+    box.style.display = "block";
   }
   function checkPapaIn() {
     // GitHub Pagesは最大10分キャッシュされるので、まずGitHubのAPI(すぐ変わる)を見て、だめならPagesのファイル
@@ -589,7 +608,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-22";
+  var APP_V = "2026-12-22-2";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
