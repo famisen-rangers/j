@@ -1,13 +1,7 @@
 {
  "_comment": "update_j_schedule.py(メインリポジトリの_shorts_pipeline)が自動で書き換えます。手で編集しないでね",
- "updated": "2026-12-21T23:16:22+09:00",
+ "updated": "2026-12-22T13:55:36+09:00",
  "streams": [
-  {
-   "id": "Rl-OQbOE-bM",
-   "title": "視聴者さんに誘われて、卵を盗むゲームに初挑戦！【ROBLOX】",
-   "start": "2026-12-21T14:19:00Z",
-   "status": "upcoming"
-  },
   {
    "id": "GvmKAL7K0xI",
    "title": "【参加型】負けて悔しい時どうしてる？親子でライバル【ROBLOX RIVALS】トークテーマ：負けた時の気持ちの切りかえ",
@@ -30,6 +24,12 @@
    "id": "LDJ5NIDNqyg",
    "title": "【参加型】うまくなるコツ教えて！初心者さんも大歓迎親子でライバル【ROBLOX RIVALS】トークテーマ：上達のコツ",
    "start": "2026-12-25T12:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "VtDH5yXj6mA",
+   "title": "【ファミ戦まつり】専用アプリ公開！あいことばのもらい方も教えるよ【ROBLOX】",
+   "start": "2026-12-25T22:00:00Z",
    "status": "upcoming"
   }
  ]
