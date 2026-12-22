@@ -205,6 +205,8 @@
     border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; font-size: .8rem; line-height: 1.6; color: var(--ink); display: none; }
   .freeplay b { font-size: .92rem; }
   .freeplay ul { margin: 6px 0 0; padding-left: 1.2em; text-align: left; }
+  .meetup { margin: 8px 0 2px; background: #fff7d6; border: 2px dashed var(--ink); border-radius: 10px; padding: 6px 10px; text-align: left; }
+  .meetup b { font-size: .88rem; }
   @keyframes papain { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 </style>
 </head>
@@ -221,6 +223,12 @@
   <div class="freeplay" id="freePlay">
     <b>🎮 パパがいない時も、自由に遊んでいいよ！</b><br>
     このアプリを持っている友達どうしで、いつでもサーバーに入って遊んでね。
+    <div class="meetup">
+      <b>📅 みんなの集合時間</b><br>
+      平日：夕方5時〜 ライバル<br>
+      土日：朝10時〜 ゾンビアリーナ<br>
+      <span style="font-size:.8rem">この時間に入れば、だれかいるかも！<br><b style="font-size:.8rem">※パパはいないことも多いよ。友達どうしで遊んでね</b></span>
+    </div>
     <ul>
       <li>みんなにやさしくね。チートはダメだよ🚫</li>
       <li>あいことばとサーバーのリンクは、ほかの人に教えないでね🔑</li>
@@ -623,7 +631,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-22-3";
+  var APP_V = "2026-12-22-4";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
