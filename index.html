@@ -191,6 +191,13 @@
     border: 3px solid var(--ink); margin: 4px 0 8px; text-align: center; }
   .lockbox .lockerr { color: var(--red-dk); font-weight: bold; font-size: .82rem; min-height: 1.2em; margin: 0 0 6px; }
   .lockbox p.hint { font-size: .74rem; line-height: 1.6; margin: 8px 0 0; text-align: left; }
+  /* 🟢 パパ いるよ(2026-12-22、ファミ戦の配信を始めると status.json が live になる。あいことばを入れた人にだけ見せる) */
+  .papain { position: relative; z-index: 1; width: 100%; max-width: 360px; box-sizing: border-box; margin: 4px auto 10px;
+    background: #22c55e; color: #fff; border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink);
+    padding: 10px 14px; text-align: center; font-weight: bold; font-size: 1.08rem; line-height: 1.4; display: none;
+    animation: papain 1.6s ease-in-out infinite; }
+  .papain small { display: block; font-size: .78rem; font-weight: normal; }
+  @keyframes papain { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 </style>
 </head>
 <body>
@@ -201,6 +208,7 @@
   <img class="logo" src="icons/logo_transparent.png" alt="ファミ戦レンジャーズ">
   <div id="spinner" class="spinner"></div>
   <p class="msg" id="msg">つなげています…</p>
+  <div class="papain" id="papaIn">🟢 いま パパが サーバーに いるよ！<small>ライブ配信ちゅう。下のボタンから はいってね</small></div>
   <div id="choices" style="display:none"></div>
   <div class="lockbox" id="lockbox" style="display:none">
     <h2>🔑 あいことばを入れてね</h2>
@@ -208,7 +216,7 @@
     <p class="lockerr" id="lockErr"></p>
     <button class="btn" id="lockBtn" type="button" style="max-width:none;font-size:1.05rem;padding:12px 18px">🔓 ひらく</button>
     <p class="hint">あいことばは、パパの友達だけのひみつの言葉です。<br>
-      まだ持っていない人は、ライブ配信のコメントで<b>「あいことば教えて」</b>とパパに言ってね。<br>
+      まだ持っていない人は、動画やライブのコメントに<b>「あいことば！」</b>って書いてね。<br>
       一度入れると、このスマホが覚えてくれるよ。</p>
   </div>
   <a class="btn" id="fallback" href="https://www.youtube.com/channel/UCroxqWJ1vsHJBZ-tH_2jC_Q/live" style="display:none">
@@ -377,6 +385,22 @@
     choicesEl.style.display = "flex";
   }
 
+  // ---- 🟢 パパ いるよ: status.json(ファミ戦の配信開始/終了でOBSから自動更新)。6時間たったliveは無視 ----
+  function showPapaIn(st) {
+    var on = !!(st && st.live && window.__famisenUnlocked && (Date.now() - Date.parse(st.since)) < 6 * 3600 * 1000);
+    document.getElementById("papaIn").style.display = on ? "block" : "none";
+  }
+  function checkPapaIn() {
+    // GitHub Pagesは最大10分キャッシュされるので、まずGitHubのAPI(すぐ変わる)を見て、だめならPagesのファイル
+    fetch("https://api.github.com/repos/famisen-rangers/j/contents/status.json?ref=main&r=" + Date.now(),
+          { cache: "no-store", headers: { Accept: "application/vnd.github.raw+json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(function () { return fetch("status.json?r=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }); })
+      .then(showPapaIn).catch(function () {});
+  }
+  setInterval(function () { if (!document.hidden) checkPapaIn(); }, 90000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkPapaIn(); });
+
   // ---- あいことば: locked.json(暗号化したリンク)を、あいことばから作った鍵で開く ----
   var CODE_KEY = "famisen_aikotoba";
   function normCode(s) {
@@ -430,6 +454,7 @@
         lockErr.textContent = fromSaved ? "" : "たしかめています…";
         return unlock(locked, code).then(function (urls) {
           try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
+          window.__famisenUnlocked = true; checkPapaIn();
           lockErr.textContent = "";
           showChoices(render(data, urls));
           msgEl.textContent = "入りたいサーバーを選んでね";
@@ -564,7 +589,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-17";
+  var APP_V = "2026-12-22";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
