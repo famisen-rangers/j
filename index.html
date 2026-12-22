@@ -200,6 +200,11 @@
   button.btn.here { outline: 5px solid #22c55e; outline-offset: 3px; }
   button.btn.here::after { content: "🟢 パパはここ！"; position: absolute; top: -14px; right: -6px; background: #22c55e; color: #fff;
     border: 3px solid var(--ink); border-radius: 999px; padding: 1px 10px; font-size: .74rem; font-weight: bold; }
+  /* パパがいない時も自由に遊んでね(2026-12-22、あいことばを入れた人にだけ見せる) */
+  .freeplay { width: 100%; max-width: 360px; box-sizing: border-box; margin: 4px auto 12px; background: #fff;
+    border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; font-size: .8rem; line-height: 1.6; color: var(--ink); display: none; }
+  .freeplay b { font-size: .92rem; }
+  .freeplay ul { margin: 6px 0 0; padding-left: 1.2em; text-align: left; }
   @keyframes papain { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 </style>
 </head>
@@ -213,6 +218,16 @@
   <p class="msg" id="msg">つなげています…</p>
   <div class="papain" id="papaIn">🟢 いま パパが サーバーに いるよ！<small>ライブ配信ちゅう。下のボタンから はいってね</small></div>
   <div id="choices" style="display:none"></div>
+  <div class="freeplay" id="freePlay">
+    <b>🎮 パパがいない時も、自由に遊んでいいよ！</b><br>
+    このアプリを持っている友達どうしで、いつでもサーバーに入って遊んでね。
+    <ul>
+      <li>みんなにやさしくね。チートはダメだよ🚫</li>
+      <li>あいことばとサーバーのリンクは、ほかの人に教えないでね🔑</li>
+      <li>名前や学校など、自分のことはチャットに書かないでね</li>
+      <li>遊ぶ時間は、おうちの人との約束を守ってね⏰</li>
+    </ul>
+  </div>
   <div class="lockbox" id="lockbox" style="display:none">
     <h2>🔑 あいことばを入れてね</h2>
     <input id="lockInput" type="text" placeholder="れい：たぬき　りんご" autocomplete="off" autocapitalize="off">
@@ -473,7 +488,7 @@
         lockErr.textContent = fromSaved ? "" : "たしかめています…";
         return unlock(locked, code).then(function (urls) {
           try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
-          window.__famisenUnlocked = true; checkPapaIn();
+          window.__famisenUnlocked = true; checkPapaIn(); document.getElementById("freePlay").style.display = "block";
           lockErr.textContent = "";
           showChoices(render(data, urls));
           msgEl.textContent = "入りたいサーバーを選んでね";
@@ -608,7 +623,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-22-2";
+  var APP_V = "2026-12-22-3";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
