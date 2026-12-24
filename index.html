@@ -238,6 +238,27 @@
   .oshinote { font-size: .72rem; line-height: 1.55; margin: 8px 0 0; }
   /* ふりがな(2026-12-24〜、ちっちゃい子向け。辞書は furi.json、make_j_furi.py で作る) */
   ruby rt { font-size: .5em; font-weight: normal; letter-spacing: 0; }
+  /* スタンプカード(ver 1.1〜、中身は stamps.json。答えはハッシュだけ載せる。make_j_stamps.py で作る) */
+  .card10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  .card10 .sl { aspect-ratio: 1; border: 3px dashed rgba(20,58,82,.3); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: .62rem; font-weight: bold; color: rgba(20,58,82,.45); flex-direction: column; line-height: 1.1; }
+  .card10 .sl.on { border: 3px solid var(--ink); background: radial-gradient(circle, #ffe14d, #ffb13d); color: var(--ink); }
+  .card10 .sl.on b { font-size: 1.1rem; }
+  .card10 .sl.goal { border-color: #e2b93b; }
+  .rank { font-weight: bold; font-size: .95rem; }
+  .rank small { font-weight: normal; font-size: .72rem; opacity: .8; margin-left: 4px; }
+  .stampin { display: flex; gap: 6px; margin-top: 8px; }
+  .stampin input { flex: 1; min-width: 0; font-size: 1.05rem; padding: 8px 10px; border-radius: 12px; border: 3px solid var(--ink); }
+  .stampin button { font: inherit; font-weight: bold; color: #fff; background: var(--orange); border: 3px solid var(--ink); border-radius: 12px; padding: 0 12px; cursor: pointer; }
+  .stampmsg { min-height: 1.3em; font-size: .82rem; font-weight: bold; margin: 6px 0 0; }
+  .quizbox { margin-top: 10px; background: #fff7d6; border: 2px dashed var(--ink); border-radius: 12px; padding: 8px 10px; font-size: .82rem; line-height: 1.55; }
+  .quizbox a { color: var(--red-dk); font-weight: bold; }
+  .ticket { margin-top: 8px; padding: 12px; border-radius: 14px; border: 4px solid var(--ink); text-align: center;
+    background: linear-gradient(135deg, #ffe14d, #ff9f43); font-weight: bold; }
+  .ticket big { display: block; font-size: 1.3rem; margin: 4px 0; }
+  .ticket p { font-size: .78rem; font-weight: normal; margin: 6px 0; line-height: 1.55; }
+  .ticket button { font: inherit; font-size: .78rem; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .stamp-pop { animation: pop .6s ease; } @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 </style>
 </head>
 <body>
@@ -283,6 +304,19 @@
   <div class="panel" id="schedPanel">
     <h2>📅 ライブ配信の予定</h2>
     <ul class="sched" id="sched"><li class="empty">読み込み中…</li></ul>
+  </div>
+
+  <div class="panel" id="stampPanel" data-since="1.1" style="display:none">
+    <h2>🎫 スタンプカード</h2>
+    <div class="rank" id="stampRank"></div>
+    <div class="card10" id="stampCard"></div>
+    <div id="stampTicket"></div>
+    <div id="stampIn">
+      <div style="font-size:.8rem;margin-top:4px">ライブの途中でパパが言う<b>「ひみつの言葉」</b>か、<b>クイズの答え</b>を入れてね（1日1こ）</div>
+      <div class="stampin"><input id="stampWord" type="text" placeholder="ひみつの言葉・クイズの答え" autocomplete="off" autocapitalize="off"><button type="button" id="stampBtn">おす</button></div>
+      <p class="stampmsg" id="stampMsg"></p>
+    </div>
+    <div class="quizbox" id="quizBox" style="display:none"></div>
   </div>
 
   <div class="panel" id="oshiPanel" data-since="1.0" style="display:none">
@@ -541,7 +575,7 @@
         lockErr.textContent = fromSaved ? "" : "たしかめています…";
         return unlock(locked, code).then(function (urls) {
           try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
-          window.__famisenUnlocked = true; checkPapaIn(); document.getElementById("freePlay").style.display = "block";
+          window.__famisenUnlocked = true; checkPapaIn(); try { document.dispatchEvent(new Event("famisen-unlocked")); } catch (e) {} document.getElementById("freePlay").style.display = "block";
           lockErr.textContent = "";
           showChoices(render(data, urls));
           msgEl.textContent = "入りたいサーバーを選んでね";
@@ -676,7 +710,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-3";
+  var APP_V = "2026-12-24-4";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -698,6 +732,9 @@ var RELEASES = [
   { v: "0.9.1", date: "2026-12-22", title: "パパいるよ", items: [
     "パパがサーバーにいる時は、緑の「パパはここ！」が出るようになったよ",
     "パパがいない時も、友達どうしで遊べる「集合時間」をのせたよ" ] },
+  { v: "1.1", date: "2026-12-28", title: "スタンプカード登場！🎫", items: [
+    "ライブの途中でパパが言う「ひみつの言葉」や、動画クイズの答えでスタンプがもらえるよ",
+    "スタンプが10こたまると「パパとタイマン券」！配信の中でパパと1対1で遊べるよ" ] },
   { v: "1.0", date: "2026-12-26", title: "正式公開！🎉", items: [
     "ベータ版を卒業して、正式なアプリになったよ",
     "バージョンと、このアップデート履歴が見られるようになったよ",
@@ -713,7 +750,7 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     for (var i = 0; i < 3; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
     return 0;
   }
-  var out = RELEASES.filter(function (r) { return r.date <= today; });
+  var out = RELEASES.filter(function (r) { return r.date <= today; }).sort(function (a, b) { return cmp(a.v, b.v); });
   var cur = out[out.length - 1];
   window.APP_VERSION = cur.v;
   document.getElementById("verChip").textContent = "ver " + cur.v;
@@ -769,7 +806,9 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
   // 12/26 夜10時の配信で発表するまではネタバレしない(発表後の 23:30 から見られる)
   var q = location.search.match(/[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);  // 確認用: ?now=2026-12-26T23:40
   var nowJ = q ? q[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 16);
-  if (nowJ < "2026-12-26T23:30") {
+  // 配信で映す発表モード(?reveal=1): 時間に関係なく、10位から1つずつ「つぎ」で発表する
+  var REVEAL = /[?&]reveal=1/.test(location.search);
+  if (!REVEAL && nowJ < "2026-12-26T23:30") {
     document.getElementById("oshiPeriod").textContent = "";
     document.getElementById("oshiList").innerHTML = '<p style="font-size:.9rem;font-weight:bold;margin:4px 0">🎉 12月26日（土）夜10時のライブで発表！<br>みんなが選んだ1位はどれかな…？</p>';
     panel.style.display = "block";
@@ -795,13 +834,33 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
           list.appendChild(row);
         });
       }
+      var shown = 99;  // 発表モードで見せている順位(この順位より上は「？」)
       cats.forEach(function (c, i) {
         var b = document.createElement("button"); b.type = "button"; b.textContent = c.label;
-        b.addEventListener("click", function () { show(i); });
+        b.addEventListener("click", function () { cur = i; shown = REVEAL ? cats[i].items.length + 1 : 0; show(i); mask(); });
         tabs.appendChild(b);
       });
-      show(0);
+      var cur = 0;
+      function mask() {
+        if (!REVEAL) return;
+        Array.prototype.forEach.call(list.children, function (row, k) {
+          var hide = k + 1 < shown;
+          row.style.visibility = "visible";
+          row.querySelector(".nm").textContent = hide ? "？？？" : cats[cur].items[k].name;
+          row.querySelector(".bar i").style.opacity = hide ? "0" : "1";
+        });
+      }
+      if (REVEAL) {
+        var nb = document.createElement("button"); nb.type = "button"; nb.className = "btn"; nb.textContent = "▶ つぎの順位を発表";
+        nb.style.cssText = "max-width:none;font-size:1rem;padding:10px 16px;margin-top:10px";
+        nb.addEventListener("click", function () { if (shown > 1) { shown--; mask(); } });
+        panel.appendChild(nb);
+        panel.scrollIntoView();
+        shown = cats[0].items.length + 1;
+      }
+      show(0); mask();
       panel.style.display = "block";
+      if (REVEAL) setTimeout(function () { panel.scrollIntoView(); }, 300);
     })
     .catch(function () {});
 })();
@@ -854,6 +913,88 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
     })
     .catch(function () {});
+})();
+// スタンプカード(ver 1.1〜)。stamps.json の答えはハッシュだけ。スタンプはこのスマホの中だけに記録(名前は送らない)
+(function () {
+  var panel = document.getElementById("stampPanel");
+  if (!panel) return;
+  var q = location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})/);
+  var today = q ? q[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  var RANKS = [[10, "ゴールドレンジャー", "🥇"], [5, "シルバーレンジャー", "🥈"], [3, "ブロンズレンジャー", "🥉"], [1, "見習いレンジャー", "🔰"], [0, "スタンプを あつめよう！", "🎫"]];
+  var KEY = "stampCard";
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { round: 1, list: [] }; } catch (e) { return { round: 1, list: [] }; } }
+  function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+  function norm(t) {
+    t = (t || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+    return t.replace(/[\s　!！?？。、,.・~〜「」]/g, "");
+  }
+  function sha(t) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+  var day = null, newIdx = -1;
+  function draw() {
+    var c = load(), n = c.list.length;
+    var r = RANKS.filter(function (x) { return n >= x[0]; })[0];
+    document.getElementById("stampRank").innerHTML = "";
+    var rk = document.getElementById("stampRank");
+    rk.textContent = r[2] + " " + r[1];
+    var sm = document.createElement("small"); sm.textContent = (c.round > 1 ? c.round + "しゅうめ・" : "") + n + " / 10"; rk.appendChild(sm);
+    var card = document.getElementById("stampCard"); card.innerHTML = "";
+    for (var i = 0; i < 10; i++) {
+      var d = document.createElement("div"); d.className = "sl" + (i < n ? " on" : "") + (i === 9 ? " goal" : "") + (i === newIdx ? " stamp-pop" : "");
+      if (i < n) { var p = c.list[i].d.split("-"); d.innerHTML = "<b>★</b>" + (+p[1]) + "/" + (+p[2]); }
+      else d.textContent = i === 9 ? "🎫" : (i === 2 ? "🥉" : (i === 4 ? "🥈" : i + 1));
+      card.appendChild(d);
+    }
+    newIdx = -1;
+    var tk = document.getElementById("stampTicket"), inp = document.getElementById("stampIn");
+    if (n >= 10) {
+      inp.style.display = "none";
+      tk.innerHTML = '<div class="ticket">🎉 スタンプ10こ コンプリート！<big>🎫 パパとタイマン券</big>' +
+        '<p>ライブ配信のコメントに<b>「タイマン券！」</b>って書いてね。<br>パパが配信の中で、1対1でいっしょに遊ぶよ！</p>' +
+        '<button type="button" id="ticketUsed">タイマンしたよ → 2しゅうめのカードへ</button></div>';
+      document.getElementById("ticketUsed").addEventListener("click", function () {
+        if (!confirm("タイマン券をつかい終わった？\n2しゅうめのスタンプカードが始まるよ")) return;
+        var c2 = load(); c2.round = (c2.round || 1) + 1; c2.list = []; save(c2); draw();
+      });
+    } else { tk.innerHTML = ""; inp.style.display = "block"; }
+    var got = c.list.some(function (x) { return x.d === today; });
+    if (got && n < 10) document.getElementById("stampMsg").textContent = "✅ 今日のスタンプはもらったよ！またあしたね";
+  }
+  function quiz() {
+    var b = document.getElementById("quizBox");
+    if (!day || !day.quiz) { b.style.display = "none"; return; }
+    b.innerHTML = '<b>📺 今日のスタンプクイズ</b><br><span id="qText"></span><br><a id="qLink" target="_blank" rel="noopener">▶️ 動画を見て答えをさがす</a>';
+    document.getElementById("qText").textContent = day.quiz.q;
+    document.getElementById("qLink").href = "https://youtu.be/" + day.quiz.v;
+    b.style.display = "block";
+  }
+  function press() {
+    var msg = document.getElementById("stampMsg"), w = norm(document.getElementById("stampWord").value);
+    var c = load();
+    if (!w) return;
+    if (c.list.some(function (x) { return x.d === today; })) { msg.textContent = "✅ 今日のスタンプはもらったよ！またあしたね"; return; }
+    if (!day) { msg.textContent = "今日はスタンプの日じゃないみたい…またあしたね"; return; }
+    if (!window.crypto || !crypto.subtle) { msg.textContent = "このブラウザでは使えません。SafariかChromeで開いてね"; return; }
+    sha("famisen:" + today + ":" + w).then(function (h) {
+      var ok = (day.h || []).indexOf(h) >= 0 || (day.quiz && (day.quiz.h || []).indexOf(h) >= 0);
+      if (!ok) { msg.textContent = "ちがうみたい…もう一回やってみてね"; return; }
+      c.list.push({ d: today }); save(c); newIdx = c.list.length - 1;
+      document.getElementById("stampWord").value = "";
+      draw();
+      msg.textContent = c.list.length >= 10 ? "🎉 コンプリート！" : "🎉 スタンプゲット！あしたもまってるよ";
+    });
+  }
+  document.getElementById("stampBtn").addEventListener("click", press);
+  document.getElementById("stampWord").addEventListener("keydown", function (e) { if (e.key === "Enter") press(); });
+  function show() {
+    fetch("stamps.json?r=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (d) { day = (d.days || {})[today] || null; quiz(); }).catch(function () {});
+    draw(); panel.style.display = "block";
+  }
+  if (window.__famisenUnlocked) show(); else document.addEventListener("famisen-unlocked", show);
 })();
 </script>
 </body>
