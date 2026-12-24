@@ -259,6 +259,9 @@
   .ticket p { font-size: .78rem; font-weight: normal; margin: 6px 0; line-height: 1.55; }
   .ticket button { font: inherit; font-size: .78rem; background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .stamp-pop { animation: pop .6s ease; } @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  /* ボタンの文字は改行しない。入りきらない時は文字を小さくする(2026-12-24、ふりがなで改行して見た目が崩れたため) */
+  #choices .soon-text { min-width: 0; flex: 1 1 auto; }
+  #choices .soon-label, #choices .soon-sub, #choices .lbl { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -369,6 +372,17 @@
     消して入れ直さなくても、このボタンで最新になります（あいことばはそのまま）</p>
 
 <script>
+// ボタンの文字が1行に入りきらない時は、入るまで小さくする
+window.fitLabels = function () {
+  Array.prototype.forEach.call(document.querySelectorAll("#choices .soon-label, #choices .soon-sub, #choices .lbl"), function (el) {
+    el.style.fontSize = "";
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth && size > 10) { size -= 0.5; el.style.fontSize = size + "px"; }
+  });
+};
+window.addEventListener("resize", function () { window.fitLabels(); });
+window.addEventListener("load", function () { window.fitLabels(); });
+
 (function () {
   var msgEl = document.getElementById("msg");
   var spinnerEl = document.getElementById("spinner");
@@ -469,6 +483,7 @@
         ic.alt = "";
       }
       var lbl = document.createElement("span");
+      lbl.className = "lbl";
       lbl.textContent = s.label || ("サーバー" + (i + 1));
       b.appendChild(ic);
       if (s.note) {  // server.jsonの"note"があれば、ラベルの下に小さく(準備中ボタンと同じ見た目)
@@ -489,6 +504,7 @@
       choicesEl.appendChild(b);
     });
     choicesEl.style.display = "flex";
+    [0, 300, 1000, 2500].forEach(function (t) { setTimeout(window.fitLabels, t); });
   }
 
   // ---- 🟢 パパ いるよ: status.json(ファミ戦の配信開始/終了でOBSから自動更新)。6時間たったliveは無視 ----
@@ -724,7 +740,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-6";
+  var APP_V = "2026-12-24-7";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -920,7 +936,10 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
         Array.prototype.slice.call(node.childNodes).forEach(walk);
       }
       walk(document.body);
+      window.fitLabels();
+      var fitT = null;
       new MutationObserver(function (ms) {
+        clearTimeout(fitT); fitT = setTimeout(window.fitLabels, 50);
         ms.forEach(function (m) {
           if (m.type === "characterData") walk(m.target);
           else Array.prototype.forEach.call(m.addedNodes, function (n) { if (!(n.className === "fr")) walk(n); });
