@@ -239,11 +239,11 @@
   /* ふりがな(2026-12-24〜、ちっちゃい子向け。辞書は furi.json、make_j_furi.py で作る) */
   ruby rt { font-size: .5em; font-weight: normal; letter-spacing: 0; }
   /* スタンプカード(ver 1.1〜、中身は stamps.json。答えはハッシュだけ載せる。make_j_stamps.py で作る) */
-  .card10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  .card10 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0; }
   .card10 .sl { aspect-ratio: 1; border: 3px dashed rgba(20,58,82,.3); border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: .62rem; font-weight: bold; color: rgba(20,58,82,.45); flex-direction: column; line-height: 1.1; }
+    font-size: .56rem; font-weight: bold; color: rgba(20,58,82,.45); flex-direction: column; line-height: 1.1; }
   .card10 .sl.on { border: 3px solid var(--ink); background: radial-gradient(circle, #ffe14d, #ffb13d); color: var(--ink); }
-  .card10 .sl.on b { font-size: 1.1rem; }
+  .card10 .sl.on b { font-size: .95rem; }
   .card10 .sl.goal { border-color: #e2b93b; }
   .rank { font-weight: bold; font-size: .95rem; }
   .rank small { font-weight: normal; font-size: .72rem; opacity: .8; margin-left: 4px; }
@@ -710,7 +710,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-4";
+  var APP_V = "2026-12-24-5";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -734,7 +734,8 @@ var RELEASES = [
     "パパがいない時も、友達どうしで遊べる「集合時間」をのせたよ" ] },
   { v: "1.1", date: "2026-12-28", title: "スタンプカード登場！🎫", items: [
     "ライブの途中でパパが言う「ひみつの言葉」や、動画クイズの答えでスタンプがもらえるよ",
-    "スタンプが10こたまると「パパとタイマン券」！配信の中でパパと1対1で遊べるよ" ] },
+    "10こでシルバー、20こでゴールド！その称号の人だけが遊べる「限定ライブ」があるよ",
+    "30こ全部あつめたら「パパとタイマン券」！配信の中でパパと1対1で遊べるよ" ] },
   { v: "1.0", date: "2026-12-26", title: "正式公開！🎉", items: [
     "ベータ版を卒業して、正式なアプリになったよ",
     "バージョンと、このアップデート履歴が見られるようになったよ",
@@ -920,7 +921,10 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
   if (!panel) return;
   var q = location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})/);
   var today = q ? q[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  var RANKS = [[10, "ゴールドレンジャー", "🥇"], [5, "シルバーレンジャー", "🥈"], [3, "ブロンズレンジャー", "🥉"], [1, "見習いレンジャー", "🔰"], [0, "スタンプを あつめよう！", "🎫"]];
+  var GOAL = 30;
+  var RANKS = [[30, "ダイヤモンドレンジャー", "💎"], [20, "ゴールドレンジャー", "🥇"], [10, "シルバーレンジャー", "🥈"], [5, "ブロンズレンジャー", "🥉"], [1, "見習いレンジャー", "🔰"], [0, "スタンプを あつめよう！", "🎫"]];
+  var MARK = { 4: "🥉", 9: "🥈", 19: "🥇", 29: "💎" };
+  var PERK = [[20, "🥇 ゴールド以上限定ライブ・シルバー以上限定ライブに参加できるよ！"], [10, "🥈 シルバー以上限定ライブに参加できるよ！"], [0, "スタンプ10こでシルバーレンジャー！限定ライブに参加できるようになるよ"]];
   var KEY = "stampCard";
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { round: 1, list: [] }; } catch (e) { return { round: 1, list: [] }; } }
   function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
@@ -940,19 +944,21 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     document.getElementById("stampRank").innerHTML = "";
     var rk = document.getElementById("stampRank");
     rk.textContent = r[2] + " " + r[1];
-    var sm = document.createElement("small"); sm.textContent = (c.round > 1 ? c.round + "しゅうめ・" : "") + n + " / 10"; rk.appendChild(sm);
+    var sm = document.createElement("small"); sm.textContent = (c.round > 1 ? c.round + "しゅうめ・" : "") + n + " / " + GOAL; rk.appendChild(sm);
+    var pk = PERK.filter(function (x) { return n >= x[0]; })[0];
+    var pe = document.createElement("div"); pe.style.cssText = "font-size:.74rem;font-weight:normal;margin-top:2px"; pe.textContent = pk[1]; rk.appendChild(pe);
     var card = document.getElementById("stampCard"); card.innerHTML = "";
-    for (var i = 0; i < 10; i++) {
-      var d = document.createElement("div"); d.className = "sl" + (i < n ? " on" : "") + (i === 9 ? " goal" : "") + (i === newIdx ? " stamp-pop" : "");
+    for (var i = 0; i < GOAL; i++) {
+      var d = document.createElement("div"); d.className = "sl" + (i < n ? " on" : "") + (MARK[i] ? " goal" : "") + (i === newIdx ? " stamp-pop" : "");
       if (i < n) { var p = c.list[i].d.split("-"); d.innerHTML = "<b>★</b>" + (+p[1]) + "/" + (+p[2]); }
-      else d.textContent = i === 9 ? "🎫" : (i === 2 ? "🥉" : (i === 4 ? "🥈" : i + 1));
+      else d.textContent = MARK[i] || (i + 1);
       card.appendChild(d);
     }
     newIdx = -1;
     var tk = document.getElementById("stampTicket"), inp = document.getElementById("stampIn");
-    if (n >= 10) {
+    if (n >= GOAL) {
       inp.style.display = "none";
-      tk.innerHTML = '<div class="ticket">🎉 スタンプ10こ コンプリート！<big>🎫 パパとタイマン券</big>' +
+      tk.innerHTML = '<div class="ticket">🎉 スタンプ30こ コンプリート！<big>🎫 パパとタイマン券</big>' +
         '<p>ライブ配信のコメントに<b>「タイマン券！」</b>って書いてね。<br>パパが配信の中で、1対1でいっしょに遊ぶよ！</p>' +
         '<button type="button" id="ticketUsed">タイマンしたよ → 2しゅうめのカードへ</button></div>';
       document.getElementById("ticketUsed").addEventListener("click", function () {
@@ -961,7 +967,7 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
       });
     } else { tk.innerHTML = ""; inp.style.display = "block"; }
     var got = c.list.some(function (x) { return x.d === today; });
-    if (got && n < 10) document.getElementById("stampMsg").textContent = "✅ 今日のスタンプはもらったよ！またあしたね";
+    if (got && n < GOAL) document.getElementById("stampMsg").textContent = "✅ 今日のスタンプはもらったよ！またあしたね";
   }
   function quiz() {
     var b = document.getElementById("quizBox");
@@ -984,7 +990,7 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
       c.list.push({ d: today }); save(c); newIdx = c.list.length - 1;
       document.getElementById("stampWord").value = "";
       draw();
-      msg.textContent = c.list.length >= 10 ? "🎉 コンプリート！" : "🎉 スタンプゲット！あしたもまってるよ";
+      msg.textContent = c.list.length >= GOAL ? "🎉 コンプリート！" : "🎉 スタンプゲット！あしたもまってるよ";
     });
   }
   document.getElementById("stampBtn").addEventListener("click", press);
