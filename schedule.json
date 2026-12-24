@@ -1,16 +1,10 @@
 {
  "_comment": "update_j_schedule.py(メインリポジトリの_shorts_pipeline)が自動で書き換えます。手で編集しないでね",
- "updated": "2026-12-24T00:25:44+09:00",
+ "updated": "2026-12-24T16:17:50+09:00",
  "streams": [
   {
    "id": "B5UPTEKCC3w",
-   "title": "【参加型】もらってうれしかったプレゼントは？朝から親子でライバル【ROBLOX RIVALS】トークテーマ：うれしかったプレゼント",
-   "start": "2026-12-23T23:00:00Z",
-   "status": "upcoming"
-  },
-  {
-   "id": "5dTTJnCqjsU",
-   "title": "【参加型】大きくなったら何になりたい？みんなの夢を聞かせて！親子でライバル【ROBLOX RIVALS】トークテーマ：将来の夢",
+   "title": "【参加型】もらってうれしかったプレゼントは？コッソリ親子でライバル【ROBLOX RIVALS】トークテーマ：うれしかったプレゼント",
    "start": "2026-12-24T12:00:00Z",
    "status": "upcoming"
   },
@@ -42,6 +36,12 @@
    "id": "Y81OfbV5aWE",
    "title": "【ファミ戦まつり】視聴者さんが選んだ推し武器・マップ・モードTOP10発表！【ROBLOX RIVALS】",
    "start": "2026-12-26T13:00:00Z",
+   "status": "upcoming"
+  },
+  {
+   "id": "5dTTJnCqjsU",
+   "title": "【参加型】大きくなったら何になりたい？みんなの夢を聞かせて！親子でライバル【ROBLOX RIVALS】トークテーマ：将来の夢",
+   "start": "2026-12-27T12:00:00Z",
    "status": "upcoming"
   }
  ]
