@@ -162,6 +162,19 @@
     box-shadow: 0 6px 0 var(--ink); padding: 12px 14px 14px; text-align: left; color: var(--ink);
   }
   .panel h2 { margin: 0 0 8px; font-size: 1rem; }
+  /* ファミ戦レンジャーズとは(2026-12-24 ブランド) */
+  #rangerPanel .lead { font-size: .82rem; line-height: 1.6; margin: 0 0 10px; }
+  #rangerPanel .rangers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #rangerPanel .rg { border: 3px solid var(--c); border-radius: 14px; padding: 8px 8px 7px; background: #fff; }
+  #rangerPanel .rg .an { font-size: 1.9rem; line-height: 1; }
+  #rangerPanel .rg .nm { font-weight: bold; font-size: .9rem; margin-top: 3px; }
+  #rangerPanel .rg .nm span { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--c); margin-right: 4px; }
+  #rangerPanel .rg .kg { font-size: .74rem; opacity: .85; }
+  #rangerPanel .rg .ab { font-size: .76rem; line-height: 1.45; margin-top: 3px; }
+  #rangerPanel .henshin { text-align: center; font-size: .8rem; margin: 10px 0 4px; }
+  #rangerPanel .yaku { margin-top: 10px; background: #fff7d6; border: 2px dashed #e2b93b; border-radius: 12px; padding: 8px 12px; }
+  #rangerPanel .yaku ol { margin: 4px 0 0; padding-left: 1.4em; font-weight: bold; font-size: .9rem; line-height: 1.7; }
+  #rangerPanel .aikotoba { margin-top: 10px; text-align: center; font-weight: bold; font-size: .95rem; }
   .sched { list-style: none; margin: 0; padding: 0; }
   .sched li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 2px dashed rgba(20,58,82,.18); }
   .sched li:first-child { border-top: none; }
@@ -303,6 +316,22 @@
   <a class="btn" id="fallback" href="https://www.youtube.com/channel/UCroxqWJ1vsHJBZ-tH_2jC_Q/live" style="display:none">
     <span class="ic">▶️</span>今の配信を見る
   </a>
+
+  <div class="panel" id="rangerPanel" data-since="1.0">
+    <h2>🦝 ファミ戦レンジャーズとは</h2>
+    <p class="lead">子どもも大人も、いっしょにゲームがうまくなれる<b>ひみつ基地</b>だよ。<br>見てくれるみんなは<b>「ファミ戦隊員」</b>！ライブ配信は<b>「出動」</b>だよ。</p>
+    <div class="rangers">
+      <div class="rg" style="--c:#1a1a1a"><div class="an">🦝</div><div class="nm"><span></span>パパ</div><div class="kg">タヌキの着ぐるみ</div><div class="ab">みんなの応援で強くなる隊長</div></div>
+      <div class="rg" style="--c:#2f6bff"><div class="an">🐱</div><div class="nm"><span></span>キョンピー</div><div class="kg">ネコの着ぐるみ</div><div class="ab">すばやさ担当。ネコパンチ！</div></div>
+      <div class="rg" style="--c:#f08a24"><div class="an">🐮</div><div class="nm"><span></span>ママ</div><div class="kg">ウシの着ぐるみ</div><div class="ab">ちから持ちの守り担当</div></div>
+      <div class="rg" style="--c:#ec5c9a"><div class="an">🐰</div><div class="nm"><span></span>コノちゃん</div><div class="kg">ウサギの着ぐるみ</div><div class="ab">ジャンプと応援担当</div></div>
+    </div>
+    <p class="henshin">着ぐるみを着ると…<b>ゲーマーに変身！</b></p>
+    <div class="yaku"><b>📜 ファミ戦のおやくそく</b>
+      <ol><li>チートなし</li><li>やさしく</li><li>みんなでたのしく</li></ol>
+    </div>
+    <p class="aikotoba">📣「ファミ戦レンジャーズ、出動！」</p>
+  </div>
 
   <div class="panel" id="schedPanel">
     <h2>📅 ライブ配信の予定</h2>
@@ -605,6 +634,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
         lockErr.textContent = fromSaved ? "" : "たしかめています…";
         return unlock(locked, code).then(function (urls) {
           try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
+          if (!fromSaved && window.fsCount) window.fsCount("unlock");
           window.__famisenUnlocked = true; checkPapaIn(); try { document.dispatchEvent(new Event("famisen-unlocked")); } catch (e) {} document.getElementById("freePlay").style.display = "block";
           lockErr.textContent = "";
           showChoices(render(data, urls));
@@ -740,7 +770,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-8";
+  var APP_V = "2026-12-24-9";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -1023,7 +1053,8 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     sha("famisen:" + today + ":" + w).then(function (h) {
       if (DEMO && w === "おためし") h = "demo";
       var ok = h === "demo" || (!!day && ((day.h || []).indexOf(h) >= 0 || (!!day.quiz && (day.quiz.h || []).indexOf(h) >= 0)));
-      if (!ok) { msg.textContent = "ちがうみたい…もう一回やってみてね"; return; }
+      if (!ok) { msg.textContent = "ちがうみたい…もう一回やってみてね"; if (window.fsCount) window.fsCount("stamp/miss"); return; }
+      if (window.fsCount) window.fsCount("stamp/ok");
       c.list.push({ d: today }); save(c); newIdx = c.list.length - 1;
       document.getElementById("stampWord").value = "";
       draw();
@@ -1039,6 +1070,30 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     draw(); panel.style.display = "block";
   }
   if (window.__famisenUnlocked) show(); else document.addEventListener("famisen-unlocked", show);
+})();
+</script>
+<!-- 人数だけ数える(GoatCounter、Cookieなし・名前などはとらない)。押したボタンの名前と回数、何時ごろか。入力した文字は送らない -->
+<script>
+(function () {
+  var GC_CODE = "__GC_CODE__";
+  var test = /[?&](today|now|demo|reveal)=/.test(location.search) || /^(localhost|127\.)/.test(location.hostname);
+  window.fsCount = function (name) {
+    if (test || !window.goatcounter || !window.goatcounter.count) return;
+    try { window.goatcounter.count({ path: "ev/" + name, title: name, event: true }); } catch (e) {}
+  };
+  if (test || GC_CODE.indexOf("__") === 0) return;
+  var sc = document.createElement("script");
+  sc.async = true; sc.src = "https://gc.zgo.at/count.js";
+  sc.setAttribute("data-goatcounter", "https://" + GC_CODE + ".goatcounter.com/count");
+  document.head.appendChild(sc);
+  // ボタンとリンクを押した回数(名前はボタンの文字から。絵文字や数字は外す)
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("button, a") : null;
+    if (!el) return;
+    var name = el.getAttribute("data-ev") || el.id || (el.textContent || "");
+    name = name.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/（[^）]*）|\([^)]*\)/g, "").replace(/[0-9０-９]+/g, "").replace(/\s+/g, "").slice(0, 24);
+    if (name) window.fsCount("click/" + name);
+  }, true);
 })();
 </script>
 </body>
