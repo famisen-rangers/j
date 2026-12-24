@@ -740,7 +740,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-7";
+  var APP_V = "2026-12-24-8";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -959,8 +959,11 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
   var MARK = { 4: "🥉", 9: "🥈", 19: "🥇", 29: "💎" };
   var PERK = [[20, "🥇 ゴールド以上限定ライブ・シルバー以上限定ライブに参加できるよ！"], [10, "🥈 シルバー以上限定ライブに参加できるよ！"], [0, "スタンプ10こでシルバーレンジャー！限定ライブに参加できるようになるよ"]];
   var KEY = "stampCard";
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { round: 1, list: [] }; } catch (e) { return { round: 1, list: [] }; } }
-  function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
+  // 撮影用のおためしモード(?demo=1): スタンプ9こから始まり「おためし」で10こめ。スマホには保存しない
+  var DEMO = /[?&]demo=1/.test(location.search), demoCard = null;
+  if (DEMO) { demoCard = { round: 1, list: [] }; for (var di = 0; di < 9; di++) demoCard.list.push({ d: "2026-12-" + (19 + di) }); }
+  function load() { if (DEMO) return JSON.parse(JSON.stringify(demoCard)); try { return JSON.parse(localStorage.getItem(KEY)) || { round: 1, list: [] }; } catch (e) { return { round: 1, list: [] }; } }
+  function save(c) { if (DEMO) { demoCard = c; return; } try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
   function norm(t) {
     t = (t || "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
     return t.replace(/[\s　!！?？。、,.・~〜「」]/g, "");
@@ -1015,15 +1018,17 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     var c = load();
     if (!w) return;
     if (c.list.some(function (x) { return x.d === today; })) { msg.textContent = "✅ 今日のスタンプはもらったよ！またあしたね"; return; }
-    if (!day) { msg.textContent = "今日はスタンプの日じゃないみたい…またあしたね"; return; }
+    if (!day && !DEMO) { msg.textContent = "今日はスタンプの日じゃないみたい…またあしたね"; return; }
     if (!window.crypto || !crypto.subtle) { msg.textContent = "このブラウザでは使えません。SafariかChromeで開いてね"; return; }
     sha("famisen:" + today + ":" + w).then(function (h) {
-      var ok = (day.h || []).indexOf(h) >= 0 || (day.quiz && (day.quiz.h || []).indexOf(h) >= 0);
+      if (DEMO && w === "おためし") h = "demo";
+      var ok = h === "demo" || (!!day && ((day.h || []).indexOf(h) >= 0 || (!!day.quiz && (day.quiz.h || []).indexOf(h) >= 0)));
       if (!ok) { msg.textContent = "ちがうみたい…もう一回やってみてね"; return; }
       c.list.push({ d: today }); save(c); newIdx = c.list.length - 1;
       document.getElementById("stampWord").value = "";
       draw();
-      msg.textContent = c.list.length >= GOAL ? "🎉 コンプリート！" : "🎉 スタンプゲット！あしたもまってるよ";
+      var up = { 5: "🥉 ブロンズレンジャーになった！", 10: "🥈 シルバーレンジャーになった！限定ライブに参加できるよ", 20: "🥇 ゴールドレンジャーになった！" }[c.list.length];
+      msg.textContent = c.list.length >= GOAL ? "🎉 コンプリート！" : (up ? "🎉 " + up : "🎉 スタンプゲット！あしたもまってるよ");
     });
   }
   document.getElementById("stampBtn").addEventListener("click", press);
