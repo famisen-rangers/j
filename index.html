@@ -208,13 +208,30 @@
   .meetup { margin: 8px 0 2px; background: #fff7d6; border: 2px dashed var(--ink); border-radius: 10px; padding: 6px 10px; text-align: left; }
   .meetup b { font-size: .88rem; }
   @keyframes papain { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  /* バージョンとアップデート履歴(2026-12-24〜、iPhoneみたいに ver 1.0 → 1.1 …。日付が来たら自動で上がる) */
+  .verchip { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: #fff;
+    font-size: .68rem; font-weight: bold; vertical-align: middle; }
+  .newver .nvsub { display: block; font-size: .72rem; font-weight: normal; margin-top: 2px; }
+  .newver button.nvbtn { margin-top: 4px; }
+  #histPanel ol { list-style: none; margin: 0; padding: 0; }
+  #histPanel li.rel { padding: 8px 0; border-top: 2px dashed rgba(20,58,82,.18); }
+  #histPanel li.rel:first-child { border-top: none; }
+  #histPanel .rv { font-weight: bold; font-size: .95rem; }
+  #histPanel .rv .rd { font-weight: normal; font-size: .72rem; opacity: .8; margin-left: 6px; }
+  #histPanel .rv .cur { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #22c55e; color: #fff; font-size: .68rem; }
+  #histPanel .rt { font-size: .82rem; font-weight: bold; margin: 2px 0; }
+  #histPanel ul { margin: 2px 0 0; padding-left: 1.2em; font-size: .78rem; line-height: 1.55; }
+  #histPanel li.next { padding: 8px 10px; margin-top: 6px; background: #fff1c2; border: 2px dashed #e2b93b; border-radius: 10px; font-size: .8rem; }
+  button.histbtn { font: inherit; font-weight: bold; color: var(--ink); background: #fff; border: 3px solid var(--ink);
+    border-radius: 999px; padding: 8px 16px; margin-top: 18px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; position: relative; z-index: 1; }
 </style>
 </head>
 <body>
   <span class="bgstar s1">★</span><span class="bgstar s2">★</span>
   <span class="bgstar s3">★</span><span class="bgstar s4">★</span>
   <div class="newver" id="newVer">✨ アプリが新しくなりました <button type="button" class="upd">🔄 最新にする</button></div>
-  <div class="badge">🔒 キョンピーパパの友達 限定ページ <span class="beta">ベータ版</span></div>
+  <div class="newver" id="newRel"><span id="newRelText"></span><span class="nvsub">見つけたらコメントで教えてね！</span><button type="button" class="nvbtn" id="newRelBtn">📜 なにが変わった？</button></div>
+  <div class="badge">🔒 キョンピーパパの友達 限定ページ <span class="beta" id="betaTag">ベータ版</span><span class="verchip" id="verChip"></span></div>
   <img class="logo" src="icons/logo_transparent.png" alt="ファミ戦レンジャーズ">
   <div id="spinner" class="spinner"></div>
   <p class="msg" id="msg">つなげています…</p>
@@ -286,7 +303,13 @@
     ※Discordは13さい未満の人は使えません（Discordのきまりです）
   </div>
 
-  <p class="appver">アプリの版：<span id="appVer"></span><button type="button" class="upd">🔄 最新にする</button><br>
+  <button type="button" class="histbtn" id="histBtn">📜 アップデート履歴</button>
+  <div class="panel" id="histPanel" style="display:none">
+    <h2>📜 アップデート履歴</h2>
+    <ol id="histList"></ol>
+  </div>
+
+  <p class="appver">アプリのバージョン：<b id="verText"></b>（<span id="appVer"></span>）<button type="button" class="upd">🔄 最新にする</button><br>
     消して入れ直さなくても、このボタンで最新になります（あいことばはそのまま）</p>
 
 <script>
@@ -631,7 +654,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-22-4";
+  var APP_V = "2026-12-24";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -639,6 +662,81 @@
     .then(function (r) { return r.json(); })
     .then(function (v) { if (v && v.v && v.v > APP_V) document.getElementById("newVer").style.display = "block"; })
     .catch(function () {});
+})();
+
+// バージョン(ver 1.0 → 1.1 …)とアップデート履歴(2026-12-24)。
+// RELEASES に先に書いておくと、date(日本時間)が来た日に自動でそのバージョンになる(PCが止まっていてもOK)。
+// 新機能のパネルは data-since="1.1" のように書くと、そのバージョンになるまで出てこない。
+var RELEASES = [
+  { v: "0.9", date: "2026-12-14", title: "ベータ版スタート", items: [
+    "あいことばで、パパのプライベートサーバーにワンタップで入れるようになったよ",
+    "ライブ配信の予定が見られるよ",
+    "配信の前から、みんなのコメントが書けるよ",
+    "1対1チャレンジのお知らせ" ] },
+  { v: "0.9.1", date: "2026-12-22", title: "パパいるよ", items: [
+    "パパがサーバーにいる時は、緑の「パパはここ！」が出るようになったよ",
+    "パパがいない時も、友達どうしで遊べる「集合時間」をのせたよ" ] },
+  { v: "1.0", date: "2026-12-26", title: "正式公開！🎉", items: [
+    "ベータ版を卒業して、正式なアプリになったよ",
+    "バージョンと、このアップデート履歴が見られるようになったよ" ] }
+];
+var NEXT_TEASER = "次のアップデートも準備中…なにが来るかはお楽しみ！👀";
+(function () {
+  var q = location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})/);  // 確認用: ?today=2026-12-28
+  var today = q ? q[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  function cmp(a, b) {
+    var x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (var i = 0; i < 3; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
+    return 0;
+  }
+  var out = RELEASES.filter(function (r) { return r.date <= today; });
+  var cur = out[out.length - 1];
+  window.APP_VERSION = cur.v;
+  document.getElementById("verChip").textContent = "ver " + cur.v;
+  document.getElementById("verText").textContent = "ver " + cur.v;
+  if (cmp(cur.v, "1.0") >= 0) document.getElementById("betaTag").style.display = "none";
+  // まだのバージョンの機能を隠す
+  Array.prototype.forEach.call(document.querySelectorAll("[data-since]"), function (el) {
+    if (cmp(cur.v, el.getAttribute("data-since")) < 0) el.parentNode.removeChild(el);
+  });
+  // 履歴(新しい順)
+  var list = document.getElementById("histList");
+  var more = RELEASES.length > out.length;
+  if (more) { var n = document.createElement("li"); n.className = "next"; n.textContent = NEXT_TEASER; list.appendChild(n); }
+  out.slice().reverse().forEach(function (r) {
+    var li = document.createElement("li"); li.className = "rel";
+    var d = r.date.split("-");
+    li.innerHTML = '<div class="rv"></div><div class="rt"></div><ul></ul>';
+    li.querySelector(".rv").textContent = "ver " + r.v;
+    var rd = document.createElement("span"); rd.className = "rd"; rd.textContent = (+d[1]) + "月" + (+d[2]) + "日";
+    li.querySelector(".rv").appendChild(rd);
+    if (r === cur) { var c = document.createElement("span"); c.className = "cur"; c.textContent = "いまここ"; li.querySelector(".rv").appendChild(c); }
+    li.querySelector(".rt").textContent = r.title;
+    r.items.forEach(function (t) { var x = document.createElement("li"); x.textContent = t; li.querySelector("ul").appendChild(x); });
+    list.appendChild(li);
+  });
+  var panel = document.getElementById("histPanel");
+  function openHist() {
+    panel.style.display = "block";
+    document.getElementById("newRel").style.display = "none";
+    try { localStorage.setItem("seenVer", cur.v); } catch (e) {}
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.getElementById("histBtn").addEventListener("click", function () {
+    if (panel.style.display === "block") panel.style.display = "none"; else openHist();
+  });
+  document.getElementById("newRelBtn").addEventListener("click", openHist);
+  // 新しいバージョンになった日は、上に帯を出す(はじめて開いた人には出さない)
+  var seen = null;
+  try { seen = localStorage.getItem("seenVer"); } catch (e) {}
+  var firstOpen = false;
+  try { firstOpen = !localStorage.getItem("firstSeen"); localStorage.setItem("firstSeen", today); } catch (e) {}
+  if (!seen && firstOpen) { try { localStorage.setItem("seenVer", cur.v); } catch (e) {} seen = cur.v; }
+  if (!seen) seen = "0.9.1";
+  if (cmp(cur.v, seen) > 0) {
+    document.getElementById("newRelText").textContent = "✨ ver " + cur.v + " になりました！ " + cur.title;
+    document.getElementById("newRel").style.display = "block";
+  }
 })();
 </script>
 </body>
