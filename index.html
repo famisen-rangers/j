@@ -557,8 +557,22 @@
       if (c.lock && urls && urls[c.lock]) c.url = urls[c.lock];
       return c;
     }) : [];
+    // 称号の限定サーバー(2026-12-24〜): "rank":10 ならスタンプ10こ以上の人だけ押せる。あいことばを入れた人にだけ出す
+    var tq = location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})/);
+    var today = tq ? tq[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    var sc = { round: 1, list: [] };
+    try { sc = JSON.parse(localStorage.getItem("stampCard")) || sc; } catch (e) {}
+    var total = ((sc.round || 1) - 1) * 30 + (sc.list || []).length;
+    raw = raw.filter(function (c) { return !(c.from && today < c.from) && !(c.rank && !urls); }).map(function (c) {
+      if (!c.rank) return c;
+      if (total < c.rank) { c.kind = "soon"; c.note = "スタンプ" + c.rank + "こで開くよ（いま" + total + "こ）"; delete c.url; }
+      else if (!c.url) { c.kind = "soon"; c.note = "限定ライブの日に、ここが開くよ"; }
+      else c.note = c.note || "限定ライブの時に入ってね";
+      c.rankEntry = true;
+      return c;
+    });
     choicesEl.innerHTML = "";
-    var hasLocked = raw.some(function (s) { return s.lock && !s.url; });
+    var hasLocked = raw.some(function (s) { return s.lock && !s.url && !s.rankEntry; });
     document.getElementById("lockbox").style.display = hasLocked ? "block" : "none";
     return raw;
   }
@@ -710,7 +724,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-5";
+  var APP_V = "2026-12-24-6";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
