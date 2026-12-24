@@ -236,6 +236,8 @@
   .oshirow .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb13d, var(--orange)); border-radius: 999px; }
   .oshirow.top .rk, .oshirow.top .nm { font-size: .9rem; }
   .oshinote { font-size: .72rem; line-height: 1.55; margin: 8px 0 0; }
+  /* ふりがな(2026-12-24〜、ちっちゃい子向け。辞書は furi.json、make_j_furi.py で作る) */
+  ruby rt { font-size: .5em; font-weight: normal; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -674,7 +676,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-2";
+  var APP_V = "2026-12-24-3";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -699,7 +701,8 @@ var RELEASES = [
   { v: "1.0", date: "2026-12-26", title: "正式公開！🎉", items: [
     "ベータ版を卒業して、正式なアプリになったよ",
     "バージョンと、このアップデート履歴が見られるようになったよ",
-    "みんなの推しランキング（武器・マップ・モード・ゲーム）が見られるようになったよ" ] }
+    "みんなの推しランキング（武器・マップ・モード・ゲーム）が見られるようになったよ",
+    "漢字にふりがなが付いて、読みやすくなったよ" ] }
 ];
 var NEXT_TEASER = "次のアップデートも準備中…なにが来るかはお楽しみ！👀";
 (function () {
@@ -799,6 +802,56 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
       });
       show(0);
       panel.style.display = "block";
+    })
+    .catch(function () {});
+})();
+// ふりがな(2026-12-24): 漢字にひらがなのルビを付ける。あとからJSで入る文字(予定など)にも付ける。
+(function () {
+  var COUNTER = { "時": "じ", "日": "にち", "月": "がつ", "位": "い", "人": "にん", "個": "こ", "歳": "さい", "回": "かい", "年": "ねん", "週": "しゅう", "対": "たい" };
+  var WEEK = { "月": "げつ", "火": "か", "水": "すい", "木": "もく", "金": "きん", "土": "ど", "日": "にち" };
+  var SKIP = { SCRIPT: 1, STYLE: 1, RUBY: 1, RT: 1, TEXTAREA: 1, INPUT: 1, IFRAME: 1, NOSCRIPT: 1 };
+  var KANJI = /[\u3400-\u9fff々〆ヶ]/;
+  function rb(b, r) { return "<ruby>" + b + "<rt>" + r + "</rt></ruby>"; }
+  fetch("furi.json?r=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (dict) {
+      var keys = Object.keys(dict).sort(function (a, b) { return b.length - a.length; });
+      var re = new RegExp("(^|[^0-9])(1)人|(^|[^0-9])(2)人|([0-9])([時日月位人個歳回年週対])|([（(])([月火水木金土日])([）)])" +
+        (keys.length ? "|(" + keys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")" : ""), "g");
+      function conv(t) {
+        var h = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return h.replace(re, function (m, a1, n1, a2, n2, d, c, o, w, cl, word) {
+          if (n1) return a1 + n1 + rb("人", "ひとり");
+          if (n2) return a2 + n2 + rb("人", "ふたり");
+          if (d) return d + rb(c, COUNTER[c]);
+          if (w) return o + rb(w, WEEK[w]) + cl;
+          return dict[word] || m;
+        });
+      }
+      function walk(node) {
+        if (node.nodeType === 3) {
+          var t = node.nodeValue;
+          if (!t || !KANJI.test(t)) return;
+          var p = node.parentNode;
+          if (!p || SKIP[p.nodeName] || (p.closest && p.closest("ruby,script,style,textarea,iframe"))) return;
+          var h = conv(t);
+          if (h.indexOf("<ruby>") < 0) return;
+          var span = document.createElement("span");
+          span.className = "fr";
+          span.innerHTML = h;
+          p.replaceChild(span, node);
+          return;
+        }
+        if (node.nodeType !== 1 || SKIP[node.nodeName]) return;
+        Array.prototype.slice.call(node.childNodes).forEach(walk);
+      }
+      walk(document.body);
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) {
+          if (m.type === "characterData") walk(m.target);
+          else Array.prototype.forEach.call(m.addedNodes, function (n) { if (!(n.className === "fr")) walk(n); });
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
     })
     .catch(function () {});
 })();
