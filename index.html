@@ -224,6 +224,18 @@
   #histPanel li.next { padding: 8px 10px; margin-top: 6px; background: #fff1c2; border: 2px dashed #e2b93b; border-radius: 10px; font-size: .8rem; }
   button.histbtn { font: inherit; font-weight: bold; color: var(--ink); background: #fff; border: 3px solid var(--ink);
     border-radius: 999px; padding: 8px 16px; margin-top: 18px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; position: relative; z-index: 1; }
+  /* みんなの推しランキング(ver 1.0、中身は oshi.json。update_j_oshi.py が毎週更新) */
+  .oshitabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .oshitabs button { font: inherit; font-size: .78rem; font-weight: bold; color: var(--ink); background: #fff; border: 2px solid var(--ink);
+    border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .oshitabs button.on { background: var(--orange); color: #fff; }
+  .oshirow { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: .8rem; }
+  .oshirow .rk { flex: none; width: 1.8em; font-weight: bold; text-align: right; }
+  .oshirow .nm { flex: none; width: 7.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oshirow .bar { flex: 1; height: 14px; background: rgba(20,58,82,.1); border-radius: 999px; overflow: hidden; }
+  .oshirow .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb13d, var(--orange)); border-radius: 999px; }
+  .oshirow.top .rk, .oshirow.top .nm { font-size: .9rem; }
+  .oshinote { font-size: .72rem; line-height: 1.55; margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -269,6 +281,14 @@
   <div class="panel" id="schedPanel">
     <h2>📅 ライブ配信の予定</h2>
     <ul class="sched" id="sched"><li class="empty">読み込み中…</li></ul>
+  </div>
+
+  <div class="panel" id="oshiPanel" data-since="1.0" style="display:none">
+    <h2>🏆 みんなの推しランキング</h2>
+    <div id="oshiPeriod" style="font-size:.72rem;margin:-4px 0 8px;opacity:.85"></div>
+    <div class="oshitabs" id="oshiTabs"></div>
+    <div id="oshiList"></div>
+    <p class="oshinote">あなたの1票で順位が変わる！ライブや動画のコメントに<b>「武器：〇〇」「マップ：〇〇」「モード：〇〇」「ゲーム：〇〇」</b>って書いてね。毎週集計しなおすよ。</p>
   </div>
 
   <div class="panel" id="vsPanel" style="display:none">
@@ -654,7 +674,7 @@
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24";
+  var APP_V = "2026-12-24-2";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -678,7 +698,8 @@ var RELEASES = [
     "パパがいない時も、友達どうしで遊べる「集合時間」をのせたよ" ] },
   { v: "1.0", date: "2026-12-26", title: "正式公開！🎉", items: [
     "ベータ版を卒業して、正式なアプリになったよ",
-    "バージョンと、このアップデート履歴が見られるようになったよ" ] }
+    "バージョンと、このアップデート履歴が見られるようになったよ",
+    "みんなの推しランキング（武器・マップ・モード・ゲーム）が見られるようになったよ" ] }
 ];
 var NEXT_TEASER = "次のアップデートも準備中…なにが来るかはお楽しみ！👀";
 (function () {
@@ -737,6 +758,49 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
     document.getElementById("newRelText").textContent = "✨ ver " + cur.v + " になりました！ " + cur.title;
     document.getElementById("newRel").style.display = "block";
   }
+})();
+// みんなの推しランキング(ver 1.0〜)
+(function () {
+  var panel = document.getElementById("oshiPanel");
+  if (!panel) return;  // まだ ver 1.0 になっていない
+  // 12/26 夜10時の配信で発表するまではネタバレしない(発表後の 23:30 から見られる)
+  var q = location.search.match(/[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);  // 確認用: ?now=2026-12-26T23:40
+  var nowJ = q ? q[1] : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 16);
+  if (nowJ < "2026-12-26T23:30") {
+    document.getElementById("oshiPeriod").textContent = "";
+    document.getElementById("oshiList").innerHTML = '<p style="font-size:.9rem;font-weight:bold;margin:4px 0">🎉 12月26日（土）夜10時のライブで発表！<br>みんなが選んだ1位はどれかな…？</p>';
+    panel.style.display = "block";
+    return;
+  }
+  fetch("oshi.json?r=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var cats = (d.cats || []).filter(function (c) { return c.items && c.items.length; });
+      if (!cats.length) return;
+      document.getElementById("oshiPeriod").textContent = "（" + d.period + "）";
+      var tabs = document.getElementById("oshiTabs"), list = document.getElementById("oshiList");
+      function show(i) {
+        Array.prototype.forEach.call(tabs.children, function (b, j) { b.className = i === j ? "on" : ""; });
+        var items = cats[i].items, max = items[0].pt;
+        list.innerHTML = "";
+        items.forEach(function (it, k) {
+          var row = document.createElement("div"); row.className = "oshirow" + (k < 3 ? " top" : "");
+          row.innerHTML = '<span class="rk"></span><span class="nm"></span><span class="bar"><i></i></span>';
+          row.querySelector(".rk").textContent = ["🥇", "🥈", "🥉"][k] || (k + 1);
+          row.querySelector(".nm").textContent = it.name;
+          row.querySelector(".bar i").style.width = Math.max(6, Math.round(it.pt / max * 100)) + "%";
+          list.appendChild(row);
+        });
+      }
+      cats.forEach(function (c, i) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = c.label;
+        b.addEventListener("click", function () { show(i); });
+        tabs.appendChild(b);
+      });
+      show(0);
+      panel.style.display = "block";
+    })
+    .catch(function () {});
 })();
 </script>
 </body>
