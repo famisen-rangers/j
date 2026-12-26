@@ -309,7 +309,8 @@
     <input id="lockInput" type="text" placeholder="れい：たぬき　りんご" autocomplete="off" autocapitalize="off">
     <p class="lockerr" id="lockErr"></p>
     <button class="btn" id="lockBtn" type="button" style="max-width:none;font-size:1.05rem;padding:12px 18px">🔓 ひらく</button>
-    <p class="hint">あいことばは、パパの友達だけのひみつの言葉です。<br>
+    <p class="hint">あいことばは、パパのプライベートサーバーに入るときだけ使うよ。<br>
+      スタンプカードや配信の予定は、あいことばなしで使えるよ。<br>
       まだ持っていない人は、動画やライブのコメントに<b>「あいことば！」</b>って書いてね。<br>
       一度入れると、このスマホが覚えてくれるよ。</p>
   </div>
@@ -539,11 +540,12 @@ window.addEventListener("load", function () { window.fitLabels(); });
   // ---- 🟢 パパ いるよ: status.json(ファミ戦の配信開始/終了でOBSから自動更新)。6時間たったliveは無視 ----
   // status.json: {live, since, lock(どのサーバーか。アプリに無いゲームはnull), game(ゲーム名)}
   function showPapaIn(st) {
-    var on = !!(st && st.live && window.__famisenUnlocked && (Date.now() - Date.parse(st.since)) < 6 * 3600 * 1000);
+    var unlocked = !!window.__famisenUnlocked;
+    var on = !!(st && st.live && (Date.now() - Date.parse(st.since)) < 6 * 3600 * 1000);
     var box = document.getElementById("papaIn");
     var btns = document.querySelectorAll("#choices [data-lock]"), here = null;
     for (var i = 0; i < btns.length; i++) {
-      var hit = on && st.lock && btns[i].getAttribute("data-lock") === st.lock;
+      var hit = on && unlocked && st.lock && btns[i].getAttribute("data-lock") === st.lock;
       btns[i].classList.toggle("here", !!hit);
       if (hit) here = btns[i];
     }
@@ -551,7 +553,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
     if (here) {
       box.innerHTML = "🟢 いま パパは「" + here.getAttribute("data-label") + "」に いるよ！<small>ライブ配信ちゅう。🟢のボタンから はいってね</small>";
     } else {
-      box.innerHTML = "🔴 いま パパは ライブ配信ちゅう！<small>" + (st.game ? "「" + st.game + "」を" : "アプリの サーバーとは べつの ゲームを") +
+      box.innerHTML = "🔴 いま パパは ライブ配信ちゅう！<small>" + (st.game ? "「" + st.game + "」を" : (st.lock ? "サーバーで" : "アプリの サーバーとは べつの ゲームを")) +
         " やってるよ。ライブを 見てね</small>";
     }
     box.style.display = "block";
@@ -564,6 +566,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
       .catch(function () { return fetch("status.json?r=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }); })
       .then(showPapaIn).catch(function () {});
   }
+  checkPapaIn();  // 2026-12-26〜 あいことばが無い人にも「ライブ配信ちゅう」を見せる
   setInterval(function () { if (!document.hidden) checkPapaIn(); }, 90000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkPapaIn(); });
 
@@ -770,7 +773,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-24-9";
+  var APP_V = "2026-12-26-1";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
@@ -800,7 +803,8 @@ var RELEASES = [
     "ベータ版を卒業して、正式なアプリになったよ",
     "バージョンと、このアップデート履歴が見られるようになったよ",
     "みんなの推しランキング（武器・マップ・モード・ゲーム）が見られるようになったよ",
-    "漢字にふりがなが付いて、読みやすくなったよ" ] }
+    "漢字にふりがなが付いて、読みやすくなったよ",
+    "あいことばは、サーバーに入るときだけでOKになったよ" ] }
 ];
 var NEXT_TEASER = "次のアップデートも準備中…なにが来るかはお楽しみ！👀";
 (function () {
@@ -1069,7 +1073,7 @@ var NEXT_TEASER = "次のアップデートも準備中…なにが来るかは�
       .then(function (d) { day = (d.days || {})[today] || null; quiz(); }).catch(function () {});
     draw(); panel.style.display = "block";
   }
-  if (window.__famisenUnlocked) show(); else document.addEventListener("famisen-unlocked", show);
+  show();  // 2026-12-26〜 スタンプカードはあいことばなしで使える
 })();
 </script>
 <!-- 人数だけ数える(GoatCounter、Cookieなし・名前などはとらない)。押したボタンの名前と回数、何時ごろか。入力した文字は送らない -->
