@@ -312,7 +312,7 @@
     <p class="hint">あいことばは、パパのプライベートサーバーに入るときだけ使うよ。<br>
       スタンプカードや配信の予定は、あいことばなしで使えるよ。<br>
       まだ持っていない人は、動画やライブのコメントに<b>「あいことば！」</b>って書いてね。<br>
-      一度入れると、このスマホが覚えてくれるよ。</p>
+      一度入れたら、次からは入れなくていいよ。</p>
   </div>
   <a class="btn" id="fallback" href="https://www.youtube.com/channel/UCroxqWJ1vsHJBZ-tH_2jC_Q/live" style="display:none">
     <span class="ic">▶️</span>今の配信を見る
@@ -773,7 +773,7 @@ window.addEventListener("load", function () { window.fitLabels(); });
 
 // アプリの版(2026-12-17): ページを変えたら APP_V と version.json の v を同じ日付に上げる
 (function () {
-  var APP_V = "2026-12-26-1";
+  var APP_V = "2026-12-26-2";
   document.getElementById("appVer").textContent = APP_V;
   function update() { location.replace(location.pathname + "?r=" + Date.now()); }
   Array.prototype.forEach.call(document.querySelectorAll("button.upd"), function (b) { b.addEventListener("click", update); });
