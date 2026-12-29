@@ -9,6 +9,7 @@
 "日本時間": "<ruby>日本時間<rt>にほんじかん</rt></ruby>",
 "対戦相手": "<ruby>対戦相手<rt>たいせんあいて</rt></ruby>",
 "書き換え": "<ruby>書き換<rt>かきか</rt></ruby>え",
+"全員参加": "<ruby>全員参加<rt>ぜんいんさんか</rt></ruby>",
 "弟子入り": "<ruby>弟子入<rt>でしい</rt></ruby>り",
 "ファミ戦": "ファミ<ruby>戦<rt>せん</rt></ruby>",
 "見た目": "<ruby>見た目<rt>みため</rt></ruby>",
@@ -242,6 +243,7 @@
 "編集": "<ruby>編集<rt>へんしゅう</rt></ruby>",
 "素人": "<ruby>素人<rt>しろうと</rt></ruby>",
 "鍛え": "<ruby>鍛<rt>きた</rt></ruby>え",
+"本気": "<ruby>本気<rt>ほんき</rt></ruby>",
 "配列": "<ruby>配列<rt>はいれつ</rt></ruby>",
 "触ら": "<ruby>触<rt>ふ</rt></ruby>ら",
 "転送": "<ruby>転送<rt>てんそう</rt></ruby>",
@@ -277,7 +279,6 @@
 "一番": "<ruby>一番<rt>いちばん</rt></ruby>",
 "1人": "<ruby>1人<rt>ひとり</rt></ruby>",
 "今夜": "<ruby>今夜<rt>こんや</rt></ruby>",
-"本気": "<ruby>本気<rt>ほんき</rt></ruby>",
 "色": "<ruby>色<rt>いろ</rt></ruby>",
 "縦": "<ruby>縦<rt>たて</rt></ruby>",
 "横": "<ruby>横<rt>よこ</rt></ruby>",
@@ -317,6 +318,8 @@
 "弓": "<ruby>弓<rt>ゆみ</rt></ruby>",
 "森": "<ruby>森<rt>もり</rt></ruby>",
 "系": "<ruby>系<rt>けい</rt></ruby>",
+"型": "<ruby>型<rt>かた</rt></ruby>",
+"誰": "<ruby>誰<rt>だれ</rt></ruby>",
 "機": "<ruby>機<rt>き</rt></ruby>",
 "何": "<ruby>何<rt>なに</rt></ruby>"
 }
